@@ -1,0 +1,3069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Technical Proposal — Auto Final Inspection Station | Vivin T S</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #E8001D;
+    --dark: #0A0A0A;
+    --darker: #060606;
+    --surface: #111111;
+    --surface2: #1A1A1A;
+    --border: rgba(255,255,255,0.06);
+    --text: #E8E8E8;
+    --text-dim: #888;
+    --text-dimmer: #444;
+    --accent: #E8001D;
+    --green: #00E87A;
+    --yellow: #E8C000;
+    --blue: #0084E8;
+    --mono: 'Space Mono', monospace;
+    --display: 'Bebas Neue', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--darker);
+    color: var(--text);
+    font-family: var(--body);
+    font-size: 18px;
+    line-height: 1.8;
+    overflow-x: hidden;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 48px;
+    height: 64px;
+    background: rgba(6,6,6,0.92);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    font-family: var(--display);
+    font-size: 34px;
+    letter-spacing: 4px;
+    color: var(--red);
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 32px;
+    list-style: none;
+  }
+
+  .nav-links a {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-dim);
+    text-decoration: none;
+    letter-spacing: 1px;
+    transition: color 0.2s;
+  }
+
+  .nav-links a:hover { color: var(--text); }
+
+  .nav-badge {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--red);
+    border: 1px solid var(--red);
+    padding: 5px 12px;
+    letter-spacing: 2px;
+  }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 120px 48px 80px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(232,0,29,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(232,0,29,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    animation: gridShift 20s linear infinite;
+  }
+
+  @keyframes gridShift {
+    0% { background-position: 0 0; }
+    100% { background-position: 60px 60px; }
+  }
+
+  .hero-glow {
+    position: absolute;
+    top: -200px; right: -200px;
+    width: 800px; height: 800px;
+    background: radial-gradient(circle, rgba(232,0,29,0.08) 0%, transparent 70%);
+    pointer-events: none;
+    animation: glowPulse 4s ease-in-out infinite;
+  }
+
+  @keyframes glowPulse {
+    0%, 100% { opacity: 0.6; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.1); }
+  }
+
+  .hero-label {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--red);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.2s forwards;
+  }
+
+  .hero-title {
+    font-family: var(--display);
+    font-size: clamp(80px, 10vw, 140px);
+    line-height: 0.9;
+    letter-spacing: 2px;
+    margin-bottom: 36px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.4s forwards;
+  }
+
+  .hero-title span { color: var(--red); }
+
+  .hero-subtitle {
+    font-size: 22px;
+    color: var(--text-dim);
+    max-width: 680px;
+    font-weight: 300;
+    margin-bottom: 52px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.6s forwards;
+  }
+
+  .hero-meta {
+    display: flex;
+    gap: 48px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.8s forwards;
+  }
+
+  .hero-meta-item { }
+  .hero-meta-label {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-dimmer);
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+  .hero-meta-value {
+    font-family: var(--mono);
+    font-size: 16px;
+    color: var(--text);
+  }
+
+  .hero-scroll {
+    position: absolute;
+    bottom: 40px; left: 48px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-dimmer);
+    letter-spacing: 3px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    opacity: 0;
+    animation: fadeUp 0.8s 1.2s forwards;
+  }
+
+  .hero-scroll::before {
+    content: '';
+    display: block;
+    width: 40px; height: 1px;
+    background: var(--text-dimmer);
+    animation: lineGrow 1.5s 1.5s forwards;
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+
+  @keyframes lineGrow {
+    to { transform: scaleX(1); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* SECTIONS */
+  section {
+    padding: 100px 48px;
+    position: relative;
+  }
+
+  section + section {
+    border-top: 1px solid var(--border);
+  }
+
+  .section-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 32px;
+    margin-bottom: 64px;
+  }
+
+  .section-number {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--red);
+    letter-spacing: 2px;
+    padding-top: 10px;
+    white-space: nowrap;
+  }
+
+  .section-title {
+    font-family: var(--display);
+    font-size: clamp(52px, 6vw, 88px);
+    line-height: 0.95;
+    letter-spacing: 1px;
+  }
+
+  /* ARCHITECTURE DIAGRAM */
+  .arch-container {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 48px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .arch-container::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--red), transparent);
+  }
+
+  .arch-layers {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .arch-layer {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 24px;
+    align-items: center;
+    padding: 24px 0;
+    border-bottom: 1px solid var(--border);
+    opacity: 0;
+    transform: translateX(-20px);
+    transition: all 0.5s;
+  }
+
+  .arch-layer.visible {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  .arch-layer:last-child { border-bottom: none; }
+
+  .arch-layer-label {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-dimmer);
+    letter-spacing: 2px;
+    text-align: right;
+    padding-right: 24px;
+    border-right: 1px solid var(--border);
+  }
+
+  .arch-layer-content {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .arch-node {
+    padding: 12px 20px;
+    border: 1px solid;
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 1px;
+    position: relative;
+    cursor: default;
+    transition: all 0.2s;
+  }
+
+  .arch-node:hover {
+    transform: translateY(-2px);
+  }
+
+  .arch-node.plc { border-color: var(--red); color: var(--red); }
+  .arch-node.plc:hover { background: rgba(232,0,29,0.08); }
+  .arch-node.vision { border-color: var(--blue); color: var(--blue); }
+  .arch-node.vision:hover { background: rgba(0,132,232,0.08); }
+  .arch-node.data { border-color: var(--green); color: var(--green); }
+  .arch-node.data:hover { background: rgba(0,232,122,0.08); }
+  .arch-node.hw { border-color: var(--yellow); color: var(--yellow); }
+  .arch-node.hw:hover { background: rgba(232,192,0,0.08); }
+  .arch-node.safety { border-color: #FF6B00; color: #FF6B00; }
+  .arch-node.safety:hover { background: rgba(255,107,0,0.08); }
+  .arch-node.neutral { border-color: var(--text-dimmer); color: var(--text-dim); }
+
+  .arch-connector {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 0;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-dimmer);
+    letter-spacing: 1px;
+    gap: 8px;
+  }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 48px 0;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-dimmer);
+    letter-spacing: 2px;
+  }
+
+  .arch-connector::before,
+  .arch-connector::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* CARDS GRID */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+
+  .card {
+    background: var(--surface);
+    padding: 36px;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.3s;
+  }
+
+  .card:hover { background: var(--surface2); }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.4s;
+  }
+
+  .card:hover::before { transform: scaleX(1); }
+  .card.red::before { background: var(--red); }
+  .card.blue::before { background: var(--blue); }
+  .card.green::before { background: var(--green); }
+  .card.yellow::before { background: var(--yellow); }
+  .card.orange::before { background: #FF6B00; }
+
+  .card-icon {
+    font-size: 32px;
+    margin-bottom: 16px;
+  }
+
+  .card-title {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 14px;
+    color: var(--text);
+  }
+
+  .card-body {
+    font-size: 15px;
+    color: var(--text-dim);
+    line-height: 1.9;
+  }
+
+  .card-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    padding: 4px 10px;
+    margin-top: 16px;
+    border: 1px solid var(--border);
+    color: var(--text-dimmer);
+  }
+
+  /* SPECS TABLE */
+  .spec-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 14px;
+  }
+
+  .spec-table th {
+    text-align: left;
+    padding: 16px 20px;
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: var(--text-dimmer);
+    border-bottom: 1px solid var(--border);
+    font-weight: 400;
+  }
+
+  .spec-table td {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-dim);
+    vertical-align: top;
+  }
+
+  .spec-table tr:last-child td { border-bottom: none; }
+
+  .spec-table tr:hover td { background: var(--surface2); }
+
+  .spec-table td:first-child {
+    color: var(--text);
+    font-weight: 700;
+    white-space: nowrap;
+    width: 240px;
+  }
+
+  .spec-table td:nth-child(2) {
+    color: var(--red);
+    white-space: nowrap;
+    width: 200px;
+  }
+
+  .spec-table-header {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: var(--red);
+  }
+
+  /* NETWORK DIAGRAM */
+  .network-diagram {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 48px;
+    position: relative;
+  }
+
+  .network-zone {
+    border: 1px dashed;
+    padding: 24px;
+    margin-bottom: 24px;
+    position: relative;
+  }
+
+  .network-zone.plc-zone { border-color: rgba(232,0,29,0.3); }
+  .network-zone.vision-zone { border-color: rgba(0,132,232,0.3); }
+  .network-zone.data-zone { border-color: rgba(0,232,122,0.3); }
+  .network-zone.field-zone { border-color: rgba(232,192,0,0.3); }
+
+  .network-zone-label {
+    position: absolute;
+    top: -10px; left: 16px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    padding: 0 8px;
+    background: var(--surface);
+  }
+
+  .network-zone.plc-zone .network-zone-label { color: var(--red); }
+  .network-zone.vision-zone .network-zone-label { color: var(--blue); }
+  .network-zone.data-zone .network-zone-label { color: var(--green); }
+  .network-zone.field-zone .network-zone-label { color: var(--yellow); }
+
+  .network-devices {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .network-device {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 12px 16px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    text-align: center;
+    min-width: 120px;
+  }
+
+  .network-device strong {
+    display: block;
+    color: var(--text);
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+
+  .network-device span {
+    font-size: 9px;
+    color: var(--text-dimmer);
+    letter-spacing: 1px;
+  }
+
+  .network-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dimmer);
+    margin: 12px 0;
+    padding-left: 16px;
+  }
+
+  .network-link-line {
+    height: 1px;
+    flex: 1;
+    max-width: 60px;
+  }
+
+  .network-link-line.profinet { background: var(--red); }
+  .network-link-line.ethernet { background: var(--blue); }
+  .network-link-line.tcp { background: var(--green); }
+
+  /* BOM TABLE */
+  .bom-section {
+    margin-bottom: 48px;
+  }
+
+  .bom-section-title {
+    font-family: var(--display);
+    font-size: 36px;
+    letter-spacing: 2px;
+    margin-bottom: 2px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .bom-section-title span {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-dimmer);
+    letter-spacing: 2px;
+    font-weight: 400;
+    align-self: flex-end;
+    padding-bottom: 2px;
+  }
+
+  .bom-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  .bom-table th {
+    text-align: left;
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--text-dimmer);
+    border-bottom: 1px solid var(--border);
+    font-weight: 400;
+    background: var(--surface);
+  }
+
+  .bom-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    color: var(--text-dim);
+    vertical-align: middle;
+  }
+
+  .bom-table tr:hover td { background: var(--surface2); }
+
+  .bom-table td:first-child {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-dimmer);
+    width: 50px;
+  }
+
+  .bom-table td:nth-child(2) {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .bom-table td:nth-child(4) {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-dimmer);
+    text-align: center;
+    width: 60px;
+  }
+
+  .pill {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    padding: 4px 10px;
+    border-radius: 0;
+  }
+
+  .pill-red { background: rgba(232,0,29,0.15); color: var(--red); }
+  .pill-blue { background: rgba(0,132,232,0.15); color: var(--blue); }
+  .pill-green { background: rgba(0,232,122,0.15); color: var(--green); }
+  .pill-yellow { background: rgba(232,192,0,0.15); color: var(--yellow); }
+  .pill-orange { background: rgba(255,107,0,0.15); color: #FF6B00; }
+  .pill-gray { background: rgba(255,255,255,0.06); color: var(--text-dim); }
+
+  /* SERVICE BOXES */
+  .services-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+  }
+
+  .service-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(16px);
+    transition: all 0.4s;
+  }
+
+  .service-box.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .service-box::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 1px;
+  }
+
+  .service-box.s1::after { background: var(--red); }
+  .service-box.s2::after { background: var(--blue); }
+  .service-box.s3::after { background: var(--green); }
+  .service-box.s4::after { background: var(--yellow); }
+  .service-box.s5::after { background: #FF6B00; }
+  .service-box.s6::after { background: #AA00FF; }
+  .service-box.s7::after { background: var(--text-dim); }
+
+  .service-number {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-dimmer);
+    letter-spacing: 2px;
+    margin-bottom: 16px;
+  }
+
+  .service-name {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 14px;
+    letter-spacing: 0.5px;
+  }
+
+  .service-desc {
+    font-size: 14px;
+    color: var(--text-dim);
+    line-height: 1.9;
+    margin-bottom: 16px;
+  }
+
+  .service-tech {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .service-tech span {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    color: var(--text-dimmer);
+    letter-spacing: 1px;
+  }
+
+  /* STATE MACHINE */
+  .states-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+  }
+
+  .state-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 20px;
+    position: relative;
+  }
+
+  .state-id {
+    font-family: var(--mono);
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--text-dimmer);
+    opacity: 0.3;
+    position: absolute;
+    top: 12px; right: 16px;
+    line-height: 1;
+  }
+
+  .state-code {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+  }
+
+  .state-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+
+  .state-desc {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.7;
+  }
+
+  .state-box.active .state-code { color: var(--green); }
+  .state-box.fault .state-code { color: var(--red); }
+  .state-box.motion .state-code { color: var(--blue); }
+  .state-box.safety .state-code { color: #FF6B00; }
+  .state-box.normal .state-code { color: var(--text-dim); }
+
+  /* PHASE TIMELINE */
+  .timeline {
+    position: relative;
+    padding-left: 40px;
+  }
+
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .timeline-item {
+    position: relative;
+    padding: 0 0 48px 40px;
+  }
+
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -5px; top: 4px;
+    width: 10px; height: 10px;
+    border: 1px solid var(--red);
+    background: var(--darker);
+    transform: rotate(45deg);
+  }
+
+  .timeline-phase {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--red);
+    letter-spacing: 3px;
+    margin-bottom: 8px;
+  }
+
+  .timeline-title {
+    font-family: var(--display);
+    font-size: 32px;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+
+  .timeline-weeks {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dimmer);
+    margin-bottom: 16px;
+  }
+
+  .timeline-items {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .timeline-item-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  .timeline-item-row::before {
+    content: '→';
+    color: var(--red);
+    font-family: var(--mono);
+    font-size: 11px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  /* FOOTER */
+  footer {
+    padding: 48px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .footer-left {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-dimmer);
+  }
+
+  .footer-right {
+    font-family: var(--display);
+    font-size: 32px;
+    letter-spacing: 4px;
+    color: var(--red);
+    opacity: 0.4;
+  }
+
+  /* DIVIDER */
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 48px 0;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dimmer);
+    letter-spacing: 2px;
+  }
+
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* SCROLL ANIMATIONS */
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: all 0.6s;
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* HIGHLIGHT BOX */
+  .highlight-box {
+    background: rgba(232,0,29,0.05);
+    border: 1px solid rgba(232,0,29,0.2);
+    border-left: 3px solid var(--red);
+    padding: 24px 28px;
+    margin: 24px 0;
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.8;
+  }
+
+  .highlight-box strong {
+    display: block;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--red);
+    margin-bottom: 8px;
+  }
+
+  /* CHECKPOINT TABLE */
+  .checkpoint-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+
+  .checkpoint-item {
+    background: var(--surface);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .checkpoint-code {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--red);
+    letter-spacing: 1px;
+  }
+
+  .checkpoint-name {
+    font-size: 12px;
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .checkpoint-camera {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text-dimmer);
+    letter-spacing: 1px;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--darker); }
+  ::-webkit-scrollbar-thumb { background: var(--red); }
+
+  /* DIAGRAM SECTION STYLES */
+  .diagram-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 48px;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 48px;
+  }
+
+  .diagram-wrap::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--red), transparent);
+  }
+
+  .diagram-title {
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 3px;
+    color: var(--red);
+    margin-bottom: 8px;
+  }
+
+  .diagram-subtitle {
+    font-size: 15px;
+    color: var(--text-dim);
+    margin-bottom: 36px;
+  }
+
+  .diagram-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .legend-dot {
+    width: 12px; height: 12px;
+    border-radius: 0;
+    flex-shrink: 0;
+  }
+
+  .legend-line {
+    width: 28px; height: 2px;
+    flex-shrink: 0;
+  }
+
+  /* SVG common */
+  .diag-svg {
+    width: 100%;
+    overflow: visible;
+  }
+
+  /* FLOW ANIMATION */
+  @keyframes flowDash {
+    from { stroke-dashoffset: 24; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  .flow-line {
+    animation: flowDash 1.2s linear infinite;
+    stroke-dasharray: 8 4;
+  }
+
+  @keyframes nodePulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+
+  .pulse-node { animation: nodePulse 2s ease-in-out infinite; }
+
+  /* STATE FLOW */
+  .state-flow-box {
+    cursor: default;
+    transition: all 0.2s;
+  }
+  .state-flow-box:hover rect { filter: brightness(1.3); }
+
+  /* DB SCHEMA */
+  .schema-table-header {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  .schema-col {
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+
+  /* PROGRESS BAR */
+  .progress-bar {
+    position: fixed;
+    top: 64px; left: 0;
+    height: 2px;
+    background: var(--red);
+    z-index: 999;
+    transition: width 0.1s;
+    width: 0%;
+  }
+
+  /* TOC */
+  .toc {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+  }
+
+  .toc-item {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    padding: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.2s;
+  }
+
+  .toc-item:hover {
+    background: var(--surface2);
+    border-color: rgba(232,0,29,0.3);
+  }
+
+  .toc-num {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--red);
+    flex-shrink: 0;
+    padding-top: 2px;
+  }
+
+  .toc-text {
+    font-size: 15px;
+    color: var(--text-dim);
+    font-weight: 400;
+  }
+
+  .toc-text strong {
+    display: block;
+    font-size: 16px;
+    color: var(--text);
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+</style>
+</head>
+<body>
+
+<div class="progress-bar" id="progressBar"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">Vivin T S</div>
+  <ul class="nav-links">
+    <li><a href="#architecture">ARCHITECTURE</a></li>
+    <li><a href="#services">SERVICES</a></li>
+    <li><a href="#network">NETWORK</a></li>
+    <li><a href="#hardware">HARDWARE</a></li>
+    <li><a href="#bom">BOM</a></li>
+    <li><a href="#timeline">TIMELINE</a></li>
+  </ul>
+  <div class="nav-badge">Type : Proposal</div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="top">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+
+  <div class="hero-label">Technical Proposal — Rev 1.0</div>
+  <h1 class="hero-title">AUTO FINAL<br><span>INSPECTION</span><br>STATION</h1>
+  <p class="hero-subtitle">Complete PLC, Vision, and Software Architecture for Automated Quality Inspection of Cylinder Head Covers and Associated Products</p>
+
+  <div class="hero-meta">
+    <div class="hero-meta-item">
+      <div class="hero-meta-label">PREPARED BY</div>
+      <div class="hero-meta-value">Vivin TS</div>
+    </div>
+    <div class="hero-meta-item">
+      <div class="hero-meta-label">DESIGNATION</div>
+      <div class="hero-meta-value">PLC + OT + IT Developer</div>
+    </div>
+    <div class="hero-meta-item">
+      <div class="hero-meta-label">SUBMITTED TO</div>
+      <div class="hero-meta-value">MAHLE Stakeholders</div>
+    </div>
+    <div class="hero-meta-item">
+      <div class="hero-meta-label">DATE</div>
+      <div class="hero-meta-value">February 2026</div>
+    </div>
+    <div class="hero-meta-item">
+      <div class="hero-meta-label">DOCUMENT REF</div>
+      <div class="hero-meta-value">MFSI-AIS-TP-001</div>
+    </div>
+  </div>
+
+  <div class="hero-scroll">SCROLL TO EXPLORE</div>
+</section>
+
+<!-- TABLE OF CONTENTS -->
+<section id="toc" style="padding: 80px 48px;">
+  <div class="section-header reveal">
+    <div class="section-number">00 —</div>
+    <h2 class="section-title">CONTENTS</h2>
+  </div>
+  <div class="toc reveal">
+    <a href="#overview" class="toc-item">
+      <span class="toc-num">01</span>
+      <div class="toc-text"><strong>Project Overview</strong>Scope, objectives, and key parameters</div>
+    </a>
+    <a href="#architecture" class="toc-item">
+      <span class="toc-num">02</span>
+      <div class="toc-text"><strong>System Architecture</strong>Full control, vision, and data stack</div>
+    </a>
+    <a href="#services" class="toc-item">
+      <span class="toc-num">03</span>
+      <div class="toc-text"><strong>Service Design</strong>7-service vision software architecture</div>
+    </a>
+    <a href="#plc" class="toc-item">
+      <span class="toc-num">04</span>
+      <div class="toc-text"><strong>PLC State Machine</strong>S7-1516F control logic and safety</div>
+    </a>
+    <a href="#network" class="toc-item">
+      <span class="toc-num">05</span>
+      <div class="toc-text"><strong>Network Design</strong>Profinet, Ethernet, TCP/IP topology</div>
+    </a>
+    <a href="#server" class="toc-item">
+      <span class="toc-num">06</span>
+      <div class="toc-text"><strong>Server Design</strong>Database, storage, and Phase 2 integration</div>
+    </a>
+    <a href="#hardware" class="toc-item">
+      <span class="toc-num">07</span>
+      <div class="toc-text"><strong>Hardware Design</strong>Camera, motion, safety, and field devices</div>
+    </a>
+    <a href="#bom" class="toc-item">
+      <span class="toc-num">08</span>
+      <div class="toc-text"><strong>Bill of Materials</strong>Complete hardware and software BOM</div>
+    </a>
+    <a href="#timeline" class="toc-item">
+      <span class="toc-num">09</span>
+      <div class="toc-text"><strong>Development Timeline</strong>Phase-wise delivery plan</div>
+    </a>
+  </div>
+</section>
+
+<!-- OVERVIEW -->
+<section id="overview">
+  <div class="section-header reveal">
+    <div class="section-number">01 —</div>
+    <h2 class="section-title">PROJECT<br>OVERVIEW</h2>
+  </div>
+
+  <div class="highlight-box reveal">
+    <strong>OBJECTIVE</strong>
+    Design and develop a complete automated vision-based inspection system for finished plastic automotive components — including all PLC control logic, motion control, vision software, database infrastructure, and operator interfaces.
+  </div>
+
+  <div class="cards-grid reveal">
+    <div class="card red">
+      <div class="card-icon">🎯</div>
+      <div class="card-title">INSPECTION SCOPE</div>
+      <div class="card-body">5 product families: Cylinder Head Cover (CHC), Oil Filter Module (OFM), Carbon Canister, Fuel Filter, Intake Manifold. 22 inspection checkpoints for CHC as primary product. Full poka-yoke coverage per SOR requirement.</div>
+      <div class="card-tag">PRIMARY: CHC</div>
+    </div>
+    <div class="card blue">
+      <div class="card-icon">⚡</div>
+      <div class="card-title">PERFORMANCE TARGET</div>
+      <div class="card-body">30-second cycle time. 45,000 parts/month. 3 shifts/day, 300 days/year. Technical availability target: greater than 99.5%. Cp/CpK greater than 1.67 for all measured parameters.</div>
+      <div class="card-tag">CT: 30 SEC</div>
+    </div>
+    <div class="card green">
+      <div class="card-icon">🗄️</div>
+      <div class="card-title">DATA RETENTION</div>
+      <div class="card-body">8-year inspection record retention with barcode traceability per part. Local SQL Server Phase 1. MAHLE server integration Phase 2. Approximately 4.3 million records projected over retention period.</div>
+      <div class="card-tag">8 YEAR RETENTION</div>
+    </div>
+    <div class="card yellow">
+      <div class="card-icon">🔒</div>
+      <div class="card-title">QUALITY GATES</div>
+      <div class="card-body">100% child part presence detection. Aesthetic defect detection (flash, cracks, gasket condition). Machine R&R influence max 10%. NG part physically locked until authorized disposal. Face-authenticated operator per shift.</div>
+      <div class="card-tag">100% DETECTION</div>
+    </div>
+  </div>
+
+  <div class="divider">INSPECTION CHECKPOINTS</div>
+
+  <div class="checkpoint-grid reveal">
+    <div class="checkpoint-item"><div class="checkpoint-code">V01</div><div class="checkpoint-name">General Appearance</div><div class="checkpoint-camera">GANTRY CAM</div></div>
+    <div class="checkpoint-item"><div class="checkpoint-code">V02</div><div class="checkpoint-name">M6 Hotnut (5 nos)</div><div class="checkpoint-camera">GANTRY CAM</div></div>
+    <div class="checkpoint-item"><div class="checkpoint-code">V03</div><div class="checkpoint-name">M8 Hotnut (7 nos)</div><div class="checkpoint-camera">GANTRY CAM</div></div>
+    <div class="checkpoint-item"><div class="checkpoint-code">V04</div><div class="checkpoint-name">Insert Sleeve Central</div><div class="checkpoint-camera">GANTRY CAM</div></div>
+    <div class="checkpoint-item"><div class="checkpoint-code">V05</div><div class="checkpoint-name">Insert Sleeve OCV</div><div class="checkpoint-camera">GANTRY CAM</div></div>
+    <div class="checkpoint-item"><div class="checkpoint-code">V06</div><div class="checkpoint-name">Insert Sleeve (12 nos)</div><div class="checkpoint-camera">GANTRY CAM</div></div>
+    <div class="checkpoint-item"><div class="checkpoint-code">V07</div><div class="checkpoint-name">Oil Filler Cap</div><div class="checkpoint-camera">GANTRY CAM</div></div>
+    <div class="checkpoint-item"><div class="checkpoint-code">V08</div><div class="checkpoint-name">Heat Shield</div><div class="checkpoint-camera">FIXED CAM 3</div></div>
+    <div class="checkpoint-item"><div class="checkpoint-code">V09</div><div class="checkpoint-name">Self Tapping Screw (5)</div><div class="checkpoint-camera">FIXED CAM 3</div></div>
+    <div class="checkpoint-item"><div class="checkpoint-code">V10</div><div class="checkpoint-name">Separator Cover + PCV</div><div class="checkpoint-camera">FIXED CAM 3</div></div>
+    <div class="checkpoint-item"><div class="checkpoint-code">V11</div><div class="checkpoint-name">NRV Presence</div><div class="checkpoint-camera">FIXED CAM 1</div></div>
+    <div class="checkpoint-item"><div class="checkpoint-code">V12</div><div class="checkpoint-name">Flat Sealing Ring</div><div class="checkpoint-camera">FIXED CAM 2</div></div>
+    <div class="checkpoint-item"><div class="checkpoint-code">V13</div><div class="checkpoint-name">Sealing Ring Central + OCV</div><div class="checkpoint-camera">FIXED CAM 2</div></div>
+    <div class="checkpoint-item"><div class="checkpoint-code">V15</div><div class="checkpoint-name">Traceability / Engraving</div><div class="checkpoint-camera">GANTRY CAM</div></div>
+    <div class="checkpoint-item"><div class="checkpoint-code">V16</div><div class="checkpoint-name">Heat Shield Screw Loose</div><div class="checkpoint-camera">FIXED CAM 1</div></div>
+    <div class="checkpoint-item"><div class="checkpoint-code">V17</div><div class="checkpoint-name">Hotnut Missing</div><div class="checkpoint-camera">GANTRY CAM</div></div>
+    <div class="checkpoint-item"><div class="checkpoint-code">V18</div><div class="checkpoint-name">Flash — Ignition Coil</div><div class="checkpoint-camera">FIXED CAM 1</div></div>
+    <div class="checkpoint-item"><div class="checkpoint-code">V19</div><div class="checkpoint-name">Flash — Oil Dipstick</div><div class="checkpoint-camera">GANTRY CAM</div></div>
+    <div class="checkpoint-item"><div class="checkpoint-code">V20</div><div class="checkpoint-name">PCV Shake</div><div class="checkpoint-camera">GANTRY CAM</div></div>
+    <div class="checkpoint-item"><div class="checkpoint-code">V21</div><div class="checkpoint-name">Blowby Hole Blockage</div><div class="checkpoint-camera">GANTRY CAM</div></div>
+    <div class="checkpoint-item"><div class="checkpoint-code">V22</div><div class="checkpoint-name">Double Heat Shield</div><div class="checkpoint-camera">FIXED CAM 2</div></div>
+    <div class="checkpoint-item"><div class="checkpoint-code">PRV</div><div class="checkpoint-name">PRV Cap Orientation + Lug</div><div class="checkpoint-camera">FIXED CAM 3</div></div>
+  </div>
+</section>
+
+<!-- SYSTEM ARCHITECTURE -->
+<section id="architecture">
+  <div class="section-header reveal">
+    <div class="section-number">02 —</div>
+    <h2 class="section-title">SYSTEM<br>ARCHITECTURE</h2>
+  </div>
+
+  <div class="highlight-box reveal">
+    <strong>DESIGN PHILOSOPHY</strong>
+    Three-layer architecture with strict separation of concerns. The PLC is the single orchestrator — it owns machine state. Vision and data services are subordinates that respond to PLC commands. No direct coupling between vision and data layers — all coordination flows through the PLC state machine.
+  </div>
+
+  <div class="arch-container reveal">
+    <div class="arch-layers">
+
+      <div class="arch-layer" id="layer1">
+        <div class="arch-layer-label">FIELD LAYER</div>
+        <div class="arch-layer-content">
+          <div class="arch-node hw">Pneumatic Clamps (SMC)</div>
+          <div class="arch-node hw">SICK Part Presence Sensors</div>
+          <div class="arch-node hw">Reed/Hall Effect Switches</div>
+          <div class="arch-node hw">Zebra DS3608 Scanner</div>
+          <div class="arch-node hw">Fingerprint Module</div>
+          <div class="arch-node hw">Andon Stack Light (Patlite)</div>
+          <div class="arch-node hw">E-Stop + Light Curtain</div>
+        </div>
+      </div>
+
+      <div class="arch-connector">PROFINET IO — ET200SP DISTRIBUTED IO MODULES</div>
+
+      <div class="arch-layer" id="layer2">
+        <div class="arch-layer-label">CONTROL LAYER</div>
+        <div class="arch-layer-content">
+          <div class="arch-node plc">S7-1516F PLC (F-CPU)</div>
+          <div class="arch-node plc">TIA Portal V18 Program</div>
+          <div class="arch-node plc">IEC 61131 State Machine</div>
+          <div class="arch-node safety">Safety F-Blocks</div>
+          <div class="arch-node safety">STO — Sinamics S120</div>
+        </div>
+      </div>
+
+      <div class="arch-connector">PROFINET IRT — SERVO DRIVES | TCP/IP — VISION & DATA SERVICES</div>
+
+      <div class="arch-layer" id="layer3">
+        <div class="arch-layer-label">MOTION LAYER</div>
+        <div class="arch-layer-content">
+          <div class="arch-node hw">Sinamics S120 Drive Unit</div>
+          <div class="arch-node hw">X Axis — 1FK7 Servo Motor</div>
+          <div class="arch-node hw">Y Axis — 1FK7 Servo Motor</div>
+          <div class="arch-node hw">Z Axis — 1FK7 Servo Motor</div>
+        </div>
+      </div>
+
+      <div class="arch-connector">PROFINET IRT — COORDINATED MOTION CONTROL</div>
+
+      <div class="arch-layer" id="layer4">
+        <div class="arch-layer-label">VISION LAYER</div>
+        <div class="arch-layer-content">
+          <div class="arch-node vision">Vision IPC (Siemens IPC647E)</div>
+          <div class="arch-node vision">Gantry Camera (Basler GigE)</div>
+          <div class="arch-node vision">Fixed Camera 1 — NRV/PRV Zone</div>
+          <div class="arch-node vision">Fixed Camera 2 — Gasket Zone</div>
+          <div class="arch-node vision">Fixed Camera 3 — PRV Cap Zone</div>
+          <div class="arch-node vision">Keyence Lighting System</div>
+          <div class="arch-node vision">Python — OpenCV + ONNX</div>
+          <div class="arch-node vision">FastAPI Dashboard</div>
+        </div>
+      </div>
+
+      <div class="arch-connector">INTERNAL ZeroMQ MESSAGE BUS — ALL VISION SERVICES</div>
+
+      <div class="arch-layer" id="layer5">
+        <div class="arch-layer-label">DATA LAYER</div>
+        <div class="arch-layer-content">
+          <div class="arch-node data">SQL Server 2022 (Local)</div>
+          <div class="arch-node data">Image Archival — 4TB RAID-1</div>
+          <div class="arch-node data">InsightFace Operator Auth</div>
+          <div class="arch-node data">APC Smart-UPS 1500VA</div>
+          <div class="arch-node neutral">Phase 2: MAHLE Server Sync</div>
+          <div class="arch-node neutral">Phase 2: OPC-UA Endpoint</div>
+        </div>
+      </div>
+
+      <div class="arch-connector">WinCC UNIFIED HMI — OPERATOR & MAINTENANCE INTERFACE</div>
+
+      <div class="arch-layer" id="layer6">
+        <div class="arch-layer-label">HMI LAYER</div>
+        <div class="arch-layer-content">
+          <div class="arch-node plc">WinCC Unified (TIA Portal)</div>
+          <div class="arch-node plc">Product Model Selection</div>
+          <div class="arch-node plc">Live Cycle Status</div>
+          <div class="arch-node plc">Fault Log + I/O Diagnostics</div>
+          <div class="arch-node plc">Part Counters</div>
+          <div class="arch-node vision">Web Dashboard (FastAPI + React)</div>
+          <div class="arch-node vision">Vision Results — WebSocket Live Feed</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- SERVICE DESIGN -->
+<section id="services">
+  <div class="section-header reveal">
+    <div class="section-number">03 —</div>
+    <h2 class="section-title">SERVICE<br>DESIGN</h2>
+  </div>
+
+  <div class="highlight-box reveal">
+    <strong>ARCHITECTURE PATTERN</strong>
+    7 independent Windows services on Vision IPC, each with a single responsibility. Services communicate via ZeroMQ internal message bus — PUSH/PULL for command flows, PUB/SUB for live data broadcasting. All services are managed by NSSM (Non-Sucking Service Manager) for auto-restart and Windows service integration.
+  </div>
+
+  <div class="services-grid">
+
+    <div class="service-box s1">
+      <div class="service-number">SVC — 01</div>
+      <div class="service-name">PLC COMM SERVICE</div>
+      <div class="service-desc">TCP/IP socket server listening for PLC trigger frames. Parses 16-byte fixed-length frames (product model ID, barcode, cycle count). Returns 32-byte result frames with per-checkpoint OK/NG bits. Handles connection loss, reconnection, and checksum validation.</div>
+      <div class="service-tech">
+        <span>PYTHON</span><span>ASYNCIO</span><span>TCP SOCKET</span><span>ZEROMQ PUSH</span>
+      </div>
+    </div>
+
+    <div class="service-box s2">
+      <div class="service-number">SVC — 02</div>
+      <div class="service-name">CAMERA SERVICE</div>
+      <div class="service-desc">Manages all 4 Basler GigE cameras (1 gantry + 3 fixed). Handles camera discovery, connection pooling, trigger synchronization, and image acquisition. Fixed cameras fire simultaneously on clamp engage. Gantry camera streams per taught position. Publishes raw frames on ZeroMQ PUB socket.</div>
+      <div class="service-tech">
+        <span>PYTHON</span><span>PYLON SDK</span><span>BASLER GIGE</span><span>ZEROMQ PUB</span>
+      </div>
+    </div>
+
+    <div class="service-box s3">
+      <div class="service-number">SVC — 03</div>
+      <div class="service-name">INSPECTION SERVICE</div>
+      <div class="service-desc">Core inspection engine. Subscribes to camera frames. Loads active recipe from Recipe Service. Runs rule-based checkers (presence, orientation, dimension) for each checkpoint. Routes defect checkpoints (flash, cracks, gasket) to ONNX inference pipeline. Aggregates per-checkpoint results into overall OK/NG verdict. Designed so DL models can be hot-swapped without service restart.</div>
+      <div class="service-tech">
+        <span>PYTHON</span><span>OPENCV</span><span>ONNX RUNTIME</span><span>CUDA</span><span>ZEROMQ</span>
+      </div>
+    </div>
+
+    <div class="service-box s4">
+      <div class="service-number">SVC — 04</div>
+      <div class="service-name">RECIPE SERVICE</div>
+      <div class="service-desc">Manages inspection recipes per product model. Loads recipe from SQL Server on product selection. Caches active recipe in memory. Exposes REQ/REP socket for Inspection Service to pull active recipe. Validates recipe integrity on load. Developer-only recipe creation via CLI script.</div>
+      <div class="service-tech">
+        <span>PYTHON</span><span>SQLALCHEMY</span><span>PYDANTIC</span><span>SQL SERVER</span>
+      </div>
+    </div>
+
+    <div class="service-box s5">
+      <div class="service-number">SVC — 05</div>
+      <div class="service-name">FACE DETECTION SERVICE</div>
+      <div class="service-desc">Continuous operator authentication. USB camera at load position. InsightFace model detects and identifies operator face against enrolled embeddings in SQLite. Pushes operator ID to PLC Comm Service as cycle enable condition. Logs operator name + timestamp per shift to SQL Server.</div>
+      <div class="service-tech">
+        <span>PYTHON</span><span>INSIGHTFACE</span><span>OPENCV</span><span>SQLITE</span>
+      </div>
+    </div>
+
+    <div class="service-box s6">
+      <div class="service-number">SVC — 06</div>
+      <div class="service-name">DATA SERVICE</div>
+      <div class="service-desc">Writes every completed inspection cycle to SQL Server. Stores per-checkpoint results, overall verdict, barcode ID, operator ID, timestamp, image paths. Archives annotated inspection images to 4TB RAID-1 storage with naming convention tied to barcode + timestamp. Handles Phase 2 MAHLE server replication without schema change.</div>
+      <div class="service-tech">
+        <span>PYTHON</span><span>SQLALCHEMY</span><span>SQL SERVER</span><span>PILLOW</span>
+      </div>
+    </div>
+
+    <div class="service-box s7">
+      <div class="service-number">SVC — 07</div>
+      <div class="service-name">DASHBOARD SERVICE</div>
+      <div class="service-desc">FastAPI web server serving operator dashboard on internal network (port 8000). React frontend for product model selection, live inspection results via WebSocket, and last 50 cycle history. Accessible from any device on MAHLE internal network. No authentication — internal network trust model. Product selection triggers recipe load across all services.</div>
+      <div class="service-tech">
+        <span>FASTAPI</span><span>REACT</span><span>WEBSOCKET</span><span>UVICORN</span>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="divider">INTERNAL COMMUNICATION TOPOLOGY</div>
+
+  <div class="arch-container reveal" style="margin-top: 0;">
+    <div style="font-family: var(--mono); font-size: 13px; line-height: 2.4; color: var(--text-dim);">
+      <div style="display:flex; gap:16px; align-items:center; margin-bottom:8px;">
+        <span style="color:var(--red); width:220px;">PLC Comm → Inspection</span>
+        <span style="color:var(--text-dimmer);">PUSH/PULL — Inspection trigger with product model + barcode</span>
+      </div>
+      <div style="display:flex; gap:16px; align-items:center; margin-bottom:8px;">
+        <span style="color:var(--blue); width:220px;">Camera → Inspection</span>
+        <span style="color:var(--text-dimmer);">PUB/SUB — Raw image frames per camera ID</span>
+      </div>
+      <div style="display:flex; gap:16px; align-items:center; margin-bottom:8px;">
+        <span style="color:var(--green); width:220px;">Inspection → PLC Comm</span>
+        <span style="color:var(--text-dimmer);">PUSH/PULL — Final result frame for TCP response to PLC</span>
+      </div>
+      <div style="display:flex; gap:16px; align-items:center; margin-bottom:8px;">
+        <span style="color:var(--green); width:220px;">Inspection → Data</span>
+        <span style="color:var(--text-dimmer);">PUSH/PULL — Complete cycle record for DB write + image archive</span>
+      </div>
+      <div style="display:flex; gap:16px; align-items:center; margin-bottom:8px;">
+        <span style="color:var(--yellow); width:220px;">Inspection → Dashboard</span>
+        <span style="color:var(--text-dimmer);">PUB/SUB — Live checkpoint results for WebSocket broadcast</span>
+      </div>
+      <div style="display:flex; gap:16px; align-items:center; margin-bottom:8px;">
+        <span style="color:var(--text-dim); width:220px;">Dashboard → Recipe</span>
+        <span style="color:var(--text-dimmer);">REQ/REP — Product selection triggers recipe load</span>
+      </div>
+      <div style="display:flex; gap:16px; align-items:center;">
+        <span style="color:#FF6B00; width:220px;">Face Detect → PLC Comm</span>
+        <span style="color:var(--text-dimmer);">PUSH/PULL — Operator auth OK signal for cycle enable</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PLC STATE MACHINE -->
+<section id="plc">
+  <div class="section-header reveal">
+    <div class="section-number">04 —</div>
+    <h2 class="section-title">PLC STATE<br>MACHINE</h2>
+  </div>
+
+  <div class="highlight-box reveal">
+    <strong>PLATFORM</strong>
+    Siemens S7-1516F — Single TIA Portal V18 project. Standard program + F-blocks (safety) in one CPU. Safety runtime runs parallel to standard OB1 cycle. IEC 61131 compliant. SCL language for state machine FB100 — LAD/FBD for field I/O blocks.
+  </div>
+
+  <div class="states-grid reveal">
+    <div class="state-box normal">
+      <div class="state-id">00</div>
+      <div class="state-code">NORMAL — S00</div>
+      <div class="state-name">Power On Init</div>
+      <div class="state-desc">System self-check. All axes homed. Safety circuit healthy. Pneumatics at nominal pressure.</div>
+    </div>
+    <div class="state-box normal">
+      <div class="state-id">01</div>
+      <div class="state-code">NORMAL — S01</div>
+      <div class="state-name">Home</div>
+      <div class="state-desc">All 3 axes (X/Y/Z) return to home position. Rejection bin confirmed closed and locked.</div>
+    </div>
+    <div class="state-box active">
+      <div class="state-id">02</div>
+      <div class="state-code">ACTIVE — S02</div>
+      <div class="state-name">Idle — Ready</div>
+      <div class="state-desc">Machine ready. Awaiting part placement. Andon WHITE. Fixed cameras active — streaming.</div>
+    </div>
+    <div class="state-box active">
+      <div class="state-id">03</div>
+      <div class="state-code">ACTIVE — S03</div>
+      <div class="state-name">Part Present</div>
+      <div class="state-desc">SICK presence sensor TRUE. Stable debounce 300ms. Barcode scanner trigger fires.</div>
+    </div>
+    <div class="state-box active">
+      <div class="state-id">04</div>
+      <div class="state-code">ACTIVE — S04</div>
+      <div class="state-name">Barcode Scan</div>
+      <div class="state-desc">Zebra scanner reads barcode. 5-second timeout. Failure → F04 BARCODE_TIMEOUT.</div>
+    </div>
+    <div class="state-box active">
+      <div class="state-id">05</div>
+      <div class="state-code">ACTIVE — S05</div>
+      <div class="state-name">Operator Auth</div>
+      <div class="state-desc">Face detection confirm. 10-second timeout. Operator ID logged per shift. Failure → F05.</div>
+    </div>
+    <div class="state-box motion">
+      <div class="state-id">06</div>
+      <div class="state-code">MOTION — S06</div>
+      <div class="state-name">Clamp Engage</div>
+      <div class="state-desc">Pneumatic clamps extend vertical. Reed switch feedback confirms. Nagara start pressed.</div>
+    </div>
+    <div class="state-box motion">
+      <div class="state-id">07</div>
+      <div class="state-code">MOTION — S07</div>
+      <div class="state-name">Inspection Running</div>
+      <div class="state-desc">Gantry traverses taught positions. Fixed cameras fire simultaneously. 30-second CT window.</div>
+    </div>
+    <div class="state-box active">
+      <div class="state-id">08</div>
+      <div class="state-code">ACTIVE — S08</div>
+      <div class="state-name">Inspection Complete</div>
+      <div class="state-desc">Vision result received. Branches to S09 (OK) or S10 (NG). DB write triggered.</div>
+    </div>
+    <div class="state-box active">
+      <div class="state-id">09</div>
+      <div class="state-code">ACTIVE — S09</div>
+      <div class="state-name">OK Release</div>
+      <div class="state-desc">Clamp retracts. Part removed. Andon GREEN. Returns to S02. Record written.</div>
+    </div>
+    <div class="state-box fault">
+      <div class="state-id">10</div>
+      <div class="state-code">HOLD — S10</div>
+      <div class="state-name">NG Hold</div>
+      <div class="state-desc">Clamp LOCKED. Andon RED. Machine halted. Fingerprint required on rejection bin.</div>
+    </div>
+    <div class="state-box fault">
+      <div class="state-id">11</div>
+      <div class="state-code">HOLD — S11</div>
+      <div class="state-name">NG Bin Confirmed</div>
+      <div class="state-desc">Fingerprint verified. Bin opened. Part placed. Bin relocked. Record written. → S02.</div>
+    </div>
+    <div class="state-box fault">
+      <div class="state-id">12</div>
+      <div class="state-code">FAULT — S12</div>
+      <div class="state-name">Fault Active</div>
+      <div class="state-desc">System fault. Andon AMBER. Detailed fault code on HMI. Operator acknowledgement required.</div>
+    </div>
+    <div class="state-box safety">
+      <div class="state-id">13</div>
+      <div class="state-code">SAFETY — S13</div>
+      <div class="state-name">E-Stop Active</div>
+      <div class="state-desc">E-stop pressed OR light curtain breach. STO activated on all drives. Safe state.</div>
+    </div>
+    <div class="state-box normal">
+      <div class="state-id">14</div>
+      <div class="state-code">NORMAL — S14</div>
+      <div class="state-name">Reset</div>
+      <div class="state-desc">Fault cleared. Key switch reset. Safe return to home → S01 on completion.</div>
+    </div>
+  </div>
+
+  <div class="divider">PLC BLOCK STRUCTURE — TIA PORTAL</div>
+
+  <div class="cards-grid reveal">
+    <div class="card red">
+      <div class="card-title">STANDARD PROGRAM BLOCKS</div>
+      <div class="card-body" style="font-family: var(--mono); font-size: 13px; line-height: 2.2;">
+        OB1 — Main Cycle<br>
+        OB35 — 10ms Cyclic Interrupt<br>
+        OB82/86/121/122 — Error Handlers<br>
+        FB100 — StateMachine (SCL)<br>
+        FB101/102/103 — AxisControl X/Y/Z<br>
+        FB104 — PneumaticControl<br>
+        FB105 — VisionComm (TCP)<br>
+        FB106 — BarcodeComm<br>
+        FB107 — FaceDetectComm<br>
+        FB108 — AndonControl<br>
+        FB109 — DataLogger<br>
+        FB110 — RejectionBinControl<br>
+        FB111 — FaultManager<br>
+        FB112 — PartCounter
+      </div>
+    </div>
+    <div class="card safety">
+      <div class="card-title">SAFETY F-BLOCKS</div>
+      <div class="card-body" style="font-family: var(--mono); font-size: 13px; line-height: 2.2;">
+        F-OB1 — Safety Main Cycle<br>
+        F-FB200 — EStop Handler<br>
+        F-FB201 — Light Curtain Handler<br>
+        F-FB202 — Pressure Monitor<br>
+        F-FB203 — Bin Safety Monitor<br>
+        F-FB204 — Drive STO Control<br><br>
+        <span style="color:var(--text-dimmer);">All safety blocks run in isolated F-runtime. No standard code can write to safety memory areas.</span>
+      </div>
+    </div>
+    <div class="card blue">
+      <div class="card-title">DATA BLOCKS</div>
+      <div class="card-body" style="font-family: var(--mono); font-size: 13px; line-height: 2.2;">
+        DB100 — StateMachine_DB<br>
+        DB101 — RecipeData_DB<br>
+        DB102 — InspectionResult_DB<br>
+        DB103 — FaultBuffer_DB (ring, 100)<br>
+        DB104 — PartCounter_DB (retained)<br>
+        DB105 — SystemConfig_DB
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- NETWORK DESIGN -->
+<section id="network">
+  <div class="section-header reveal">
+    <div class="section-number">05 —</div>
+    <h2 class="section-title">NETWORK<br>DESIGN</h2>
+  </div>
+
+  <div class="highlight-box reveal">
+    <strong>NETWORK STRATEGY</strong>
+    Two physically separate networks on the machine. Profinet network for real-time deterministic control (PLC ↔ Drives ↔ IO). Standard Ethernet network for non-real-time data (PLC ↔ Vision IPC ↔ SQL Server ↔ MAHLE LAN). No cross-contamination between control and data networks on the machine backplane.
+  </div>
+
+  <div class="network-diagram reveal">
+
+    <div class="network-zone field-zone">
+      <div class="network-zone-label">PROFINET RT NETWORK — 192.168.0.x</div>
+      <div class="network-devices">
+        <div class="network-device"><strong>S7-1516F</strong><span>192.168.0.1</span></div>
+        <div class="network-device"><strong>ET200SP — IO1</strong><span>192.168.0.10</span></div>
+        <div class="network-device"><strong>ET200SP — IO2</strong><span>192.168.0.11</span></div>
+        <div class="network-device"><strong>Sinamics S120</strong><span>192.168.0.20</span></div>
+        <div class="network-device"><strong>X Axis Drive</strong><span>DRIVE SLOT 1</span></div>
+        <div class="network-device"><strong>Y Axis Drive</strong><span>DRIVE SLOT 2</span></div>
+        <div class="network-device"><strong>Z Axis Drive</strong><span>DRIVE SLOT 3</span></div>
+      </div>
+      <div style="margin-top:16px; font-family:var(--mono); font-size:12px; color:var(--text-dimmer);">
+        Protocol: PROFINET IRT (Isochronous Real-Time) | Cycle: 1ms | Switch: Scalance XC208 (managed)
+      </div>
+    </div>
+
+    <div class="network-zone vision-zone" style="margin-top:24px;">
+      <div class="network-zone-label">MACHINE ETHERNET NETWORK — 192.168.1.x</div>
+      <div class="network-devices">
+        <div class="network-device"><strong>S7-1516F PN2</strong><span>192.168.1.1</span></div>
+        <div class="network-device"><strong>Vision IPC</strong><span>192.168.1.10</span></div>
+        <div class="network-device"><strong>Gantry Camera</strong><span>192.168.1.20</span></div>
+        <div class="network-device"><strong>Fixed Camera 1</strong><span>192.168.1.21</span></div>
+        <div class="network-device"><strong>Fixed Camera 2</strong><span>192.168.1.22</span></div>
+        <div class="network-device"><strong>Fixed Camera 3</strong><span>192.168.1.23</span></div>
+        <div class="network-device"><strong>HMI Panel</strong><span>192.168.1.30</span></div>
+      </div>
+      <div style="margin-top:16px; font-family:var(--mono); font-size:10px; color:var(--text-dimmer);">
+        Protocol: TCP/IP Gigabit Ethernet | PLC↔Vision: Custom TCP frame | Cameras: GigE Vision (Pylon SDK)
+      </div>
+    </div>
+
+    <div class="network-zone data-zone" style="margin-top:24px;">
+      <div class="network-zone-label">MAHLE PLANT NETWORK — 10.x.x.x (PHASE 2)</div>
+      <div class="network-devices">
+        <div class="network-device"><strong>Vision IPC</strong><span>DHCP / PLANT IP</span></div>
+        <div class="network-device"><strong>MAHLE Server</strong><span>10.x.x.x</span></div>
+        <div class="network-device"><strong>Quality PCs</strong><span>PLANT NETWORK</span></div>
+        <div class="network-device"><strong>Dashboard Access</strong><span>http://192.168.1.10:8000</span></div>
+      </div>
+      <div style="margin-top:16px; font-family:var(--mono); font-size:10px; color:var(--text-dimmer);">
+        Phase 1: Vision IPC isolated on machine network only. Phase 2: Second NIC added to Vision IPC for plant network. SQL replication to MAHLE server enabled.
+      </div>
+    </div>
+
+    <div style="margin-top:32px;">
+      <div style="font-family:var(--mono); font-size:11px; color:var(--text-dim); margin-bottom:16px; letter-spacing:2px;">PROTOCOL LEGEND</div>
+      <div style="display:flex; gap:32px; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:11px; color:var(--text-dim);">
+          <div style="width:40px;height:2px;background:var(--red);"></div> PROFINET IRT
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:11px; color:var(--text-dim);">
+          <div style="width:40px;height:2px;background:var(--blue);"></div> TCP/IP (PLC↔Vision)
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:11px; color:var(--text-dim);">
+          <div style="width:40px;height:2px;background:var(--green);"></div> GigE Vision (Cameras)
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:11px; color:var(--text-dim);">
+          <div style="width:40px;height:2px;background:var(--yellow);"></div> Plant Network (Phase 2)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider">PLC ↔ VISION TCP FRAME PROTOCOL</div>
+
+  <div class="cards-grid reveal">
+    <div class="card blue">
+      <div class="card-title">TRIGGER FRAME — PLC → VISION (16 BYTES)</div>
+      <div class="card-body" style="font-family:var(--mono); font-size:11px; line-height:2.2;">
+        Byte 0-1 &nbsp;&nbsp; Header (0xAA 0xBB)<br>
+        Byte 2 &nbsp;&nbsp;&nbsp;&nbsp; Command (0x01=Inspect)<br>
+        Byte 3 &nbsp;&nbsp;&nbsp;&nbsp; Product Model ID<br>
+        Byte 4-11 &nbsp; Barcode String (8 bytes)<br>
+        Byte 12-13 &nbsp;Cycle Counter (UINT)<br>
+        Byte 14-15 &nbsp;Checksum (XOR b2-b13)
+      </div>
+    </div>
+    <div class="card green">
+      <div class="card-title">RESULT FRAME — VISION → PLC (32 BYTES)</div>
+      <div class="card-body" style="font-family:var(--mono); font-size:11px; line-height:2.2;">
+        Byte 0-1 &nbsp;&nbsp; Header (0xCC 0xDD)<br>
+        Byte 2 &nbsp;&nbsp;&nbsp;&nbsp; Overall Result (OK/NG/ERR)<br>
+        Byte 3-26 &nbsp;&nbsp;Checkpoint Bits (24 bytes)<br>
+        Byte 27-28 &nbsp;Cycle Counter Echo<br>
+        Byte 29-30 &nbsp;Processing Time (ms)<br>
+        Byte 31 &nbsp;&nbsp;&nbsp;&nbsp;Checksum (XOR)
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVER DESIGN -->
+<section id="server">
+  <div class="section-header reveal">
+    <div class="section-number">06 —</div>
+    <h2 class="section-title">SERVER<br>DESIGN</h2>
+  </div>
+
+  <div class="cards-grid reveal">
+    <div class="card green">
+      <div class="card-icon">🗃️</div>
+      <div class="card-title">PHASE 1 — LOCAL SQL SERVER</div>
+      <div class="card-body">SQL Server 2022 on Vision IPC. Four core tables: Products, Recipes, InspectionRecords, InspectionDetails. CalibrationLog and OperatorLog as supporting tables. 4TB RAID-1 NVMe for image storage. Estimated 4.3 million records over 8-year retention period. UPS-backed for data integrity on power loss.</div>
+      <div class="card-tag">LOCAL — VISION IPC</div>
+    </div>
+    <div class="card blue">
+      <div class="card-icon">☁️</div>
+      <div class="card-title">PHASE 2 — MAHLE SERVER SYNC</div>
+      <div class="card-body">Second NIC on Vision IPC connects to MAHLE plant network. SQL Server replication or scheduled batch sync to MAHLE server. OPC-UA server exposed from S7-1516F (native firmware 2.x+) for MES integration. No schema changes required in Phase 2 — designed for this from day one.</div>
+      <div class="card-tag">PLANT NETWORK</div>
+    </div>
+    <div class="card yellow">
+      <div class="card-icon">📊</div>
+      <div class="card-title">DATABASE SCHEMA</div>
+      <div class="card-body">Products → Recipes → GantryPositions + CheckpointParams (recipe layer). InspectionRecords → InspectionDetails (results layer). CalibrationLog (cycle-count-interlocked). OperatorLog (face-detection-driven). All tables include CreatedAt, IsActive soft-delete pattern.</div>
+      <div class="card-tag">SQL SERVER 2022</div>
+    </div>
+    <div class="card red">
+      <div class="card-icon">🖼️</div>
+      <div class="card-title">IMAGE ARCHIVAL</div>
+      <div class="card-body">Naming convention: {BARCODE}_{TIMESTAMP}_{CHECKPOINT}_{RESULT}.jpg. Stored under /images/{YEAR}/{MONTH}/{DAY}/ folder hierarchy. DB stores relative path only — portable if storage moves. Estimated 5MB per cycle average = ~225GB per year = ~1.8TB over 8 years. RAID-1 provides 2x redundancy on 4TB array.</div>
+      <div class="card-tag">4TB RAID-1 NVMe</div>
+    </div>
+  </div>
+</section>
+
+<!-- HARDWARE DESIGN -->
+<section id="hardware">
+  <div class="section-header reveal">
+    <div class="section-number">07 —</div>
+    <h2 class="section-title">HARDWARE<br>DESIGN</h2>
+  </div>
+
+  <div class="cards-grid reveal">
+    <div class="card red">
+      <div class="card-icon">🖥️</div>
+      <div class="card-title">PLC — SIEMENS S7-1516F</div>
+      <div class="card-body">Fail-safe CPU integrating standard and safety runtimes in a single unit. 2 Profinet interfaces (PN1: drives + IO / PN2: vision + HMI). 5MB work memory. Native OPC-UA server. TIA Portal V18. Scalance XC208 managed switch on Profinet ring. No separate safety PLC required.</div>
+    </div>
+    <div class="card red">
+      <div class="card-icon">⚙️</div>
+      <div class="card-title">SERVO MOTION — SINAMICS S120</div>
+      <div class="card-body">Booksize format drive unit. One line module + 3 motor modules (X, Y, Z axes). Siemens 1FK7 servo motors — 400W to 750W depending on axis. Lead screw transmission per axis. Profinet IRT connection to S7-1516F. STO (Safe Torque Off) wired to F-CPU safety. Homing via encoder reference marks.</div>
+    </div>
+    <div class="card blue">
+      <div class="card-icon">📷</div>
+      <div class="card-title">VISION — HYBRID CAMERA SYSTEM</div>
+      <div class="card-body">1x Basler acA5472 GigE on gantry (X/Y/Z motion). 3x Basler acA2440 GigE fixed mount (NRV/PRV zone, gasket zone, PRV cap angled 30-45°). Keyence CA-DRW ring lights + structured bar lights per zone. All cameras connected to Vision IPC via dedicated GigE switch. Lux level maintained above 500 per SOR requirement.</div>
+    </div>
+    <div class="card blue">
+      <div class="card-icon">💻</div>
+      <div class="card-title">VISION IPC — SIEMENS IPC647E</div>
+      <div class="card-body">Intel Core i7 (12th gen). 32GB DDR5 RAM. NVIDIA RTX 3060 12GB (CUDA for ONNX inference). 512GB NVMe OS drive. Dual NIC (Machine network + MAHLE plant network Phase 2). Windows 10 IoT Enterprise LTSC. USB ports for Zebra scanner + face detection camera. APC UPS 1500VA backup.</div>
+    </div>
+    <div class="card yellow">
+      <div class="card-icon">🛡️</div>
+      <div class="card-title">SAFETY HARDWARE</div>
+      <div class="card-body">Orbital/Sick light curtain — dual OSSD channel. E-stop mushroom head dual channel NC. ELCB (Siemens 5SV series) on main electrical panel. Air pressure switch (SMC) on main pneumatic line. Electromagnetic rejection bin lock + ZK Teco fingerprint module. Patlite LR6 3-color Andon stack light with buzzer.</div>
+    </div>
+    <div class="card orange">
+      <div class="card-icon">🔧</div>
+      <div class="card-title">FIELD DEVICES</div>
+      <div class="card-body">SICK part presence sensors at load position. SMC non-lube pneumatic cylinders for clamping. Reed type switches on all cylinder positions. Zebra DS3608 USB barcode scanner (fixed mount). Logitech BRIO USB camera for face detection. Patlite LR6 Andon. ET200SP distributed IO modules for field wiring termination.</div>
+    </div>
+  </div>
+</section>
+
+<!-- BOM -->
+<section id="bom">
+  <div class="section-header reveal">
+    <div class="section-number">08 —</div>
+    <h2 class="section-title">BILL OF<br>MATERIALS</h2>
+  </div>
+
+  <!-- PLC & CONTROL BOM -->
+  <div class="bom-section reveal">
+    <div class="bom-section-title">PLC & CONTROL <span>SIEMENS ECOSYSTEM</span></div>
+    <div class="spec-table-wrap">
+      <table class="bom-table">
+        <tr><th>#</th><th>ITEM</th><th>PART / MODEL</th><th>QTY</th><th>CATEGORY</th></tr>
+        <tr><td>01</td><td>Fail-Safe PLC CPU</td><td>Siemens S7-1516F-3 PN/DP</td><td>1</td><td><span class="pill pill-red">PLC</span></td></tr>
+        <tr><td>02</td><td>TIA Portal Engineering Software</td><td>Siemens TIA Portal V18 — STEP 7 Professional + Safety</td><td>1</td><td><span class="pill pill-red">SOFTWARE</span></td></tr>
+        <tr><td>03</td><td>WinCC Unified Engineering</td><td>Siemens WinCC Unified V18</td><td>1</td><td><span class="pill pill-red">SOFTWARE</span></td></tr>
+        <tr><td>04</td><td>Managed Profinet Switch</td><td>Siemens Scalance XC208 (8-port, managed)</td><td>1</td><td><span class="pill pill-red">NETWORK</span></td></tr>
+        <tr><td>05</td><td>Distributed IO Station</td><td>Siemens ET200SP — Head Module IM 155-6 PN</td><td>2</td><td><span class="pill pill-red">IO</span></td></tr>
+        <tr><td>06</td><td>Digital Input Module</td><td>ET200SP DI 16x24VDC HF</td><td>4</td><td><span class="pill pill-red">IO</span></td></tr>
+        <tr><td>07</td><td>Digital Output Module</td><td>ET200SP DQ 16x24VDC/0.5A HF</td><td>4</td><td><span class="pill pill-red">IO</span></td></tr>
+        <tr><td>08</td><td>Analog Input Module</td><td>ET200SP AI 4xI 2-/4-Wire HF</td><td>1</td><td><span class="pill pill-red">IO</span></td></tr>
+        <tr><td>09</td><td>Power Supply 24VDC</td><td>Siemens SITOP PSU100S 24VDC 20A</td><td>2</td><td><span class="pill pill-red">POWER</span></td></tr>
+        <tr><td>10</td><td>ELCB</td><td>Siemens 5SV Series 40A 30mA</td><td>1</td><td><span class="pill pill-red">SAFETY</span></td></tr>
+        <tr><td>11</td><td>HMI Panel</td><td>Siemens TP1500 Comfort Panel 15" Touch</td><td>1</td><td><span class="pill pill-red">HMI</span></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- SERVO MOTION BOM -->
+  <div class="bom-section reveal">
+    <div class="bom-section-title">SERVO MOTION <span>SINAMICS S120</span></div>
+    <div class="spec-table-wrap">
+      <table class="bom-table">
+        <tr><th>#</th><th>ITEM</th><th>PART / MODEL</th><th>QTY</th><th>CATEGORY</th></tr>
+        <tr><td>01</td><td>Drive Line Module</td><td>Sinamics S120 Active Line Module 16kW</td><td>1</td><td><span class="pill pill-orange">DRIVE</span></td></tr>
+        <tr><td>02</td><td>Motor Module — X Axis</td><td>Sinamics S120 Single Motor Module 5A Booksize</td><td>1</td><td><span class="pill pill-orange">DRIVE</span></td></tr>
+        <tr><td>03</td><td>Motor Module — Y Axis</td><td>Sinamics S120 Single Motor Module 5A Booksize</td><td>1</td><td><span class="pill pill-orange">DRIVE</span></td></tr>
+        <tr><td>04</td><td>Motor Module — Z Axis</td><td>Sinamics S120 Single Motor Module 3A Booksize</td><td>1</td><td><span class="pill pill-orange">DRIVE</span></td></tr>
+        <tr><td>05</td><td>Servo Motor — X Axis</td><td>Siemens 1FK7042 400W 3000rpm (with encoder)</td><td>1</td><td><span class="pill pill-orange">MOTOR</span></td></tr>
+        <tr><td>06</td><td>Servo Motor — Y Axis</td><td>Siemens 1FK7042 400W 3000rpm (with encoder)</td><td>1</td><td><span class="pill pill-orange">MOTOR</span></td></tr>
+        <tr><td>07</td><td>Servo Motor — Z Axis</td><td>Siemens 1FK7032 200W 3000rpm (with encoder)</td><td>1</td><td><span class="pill pill-orange">MOTOR</span></td></tr>
+        <tr><td>08</td><td>Drive Controller Unit</td><td>Sinamics S120 CU320-2 PN Control Unit</td><td>1</td><td><span class="pill pill-orange">DRIVE</span></td></tr>
+        <tr><td>09</td><td>Startup/Commissioning Software</td><td>Siemens Startdrive V18 (TIA Portal add-in)</td><td>1</td><td><span class="pill pill-orange">SOFTWARE</span></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- VISION BOM -->
+  <div class="bom-section reveal">
+    <div class="bom-section-title">VISION SYSTEM <span>HYBRID CAMERA ARCHITECTURE</span></div>
+    <div class="spec-table-wrap">
+      <table class="bom-table">
+        <tr><th>#</th><th>ITEM</th><th>PART / MODEL</th><th>QTY</th><th>CATEGORY</th></tr>
+        <tr><td>01</td><td>Vision IPC</td><td>Siemens IPC647E — i7 / 32GB / RTX 3060 / Win10 IoT LTSC</td><td>1</td><td><span class="pill pill-blue">IPC</span></td></tr>
+        <tr><td>02</td><td>Gantry Camera — High Res</td><td>Basler acA5472-17gm GigE (24MP, monochrome)</td><td>1</td><td><span class="pill pill-blue">CAMERA</span></td></tr>
+        <tr><td>03</td><td>Fixed Camera — Zone 1/2/3</td><td>Basler acA2440-75gm GigE (5MP, monochrome)</td><td>3</td><td><span class="pill pill-blue">CAMERA</span></td></tr>
+        <tr><td>04</td><td>Camera Lens — Gantry</td><td>Computar M0814-MP2 8mm C-mount</td><td>1</td><td><span class="pill pill-blue">OPTICS</span></td></tr>
+        <tr><td>05</td><td>Camera Lens — Fixed</td><td>Computar M1214-MP2 12mm C-mount</td><td>3</td><td><span class="pill pill-blue">OPTICS</span></td></tr>
+        <tr><td>06</td><td>Ring Light — Top Inspection</td><td>Keyence CA-DRW8 LED Ring Light</td><td>1</td><td><span class="pill pill-blue">LIGHTING</span></td></tr>
+        <tr><td>07</td><td>Bar Light — Side Zones</td><td>Keyence CA-DBW10 LED Bar Light</td><td>3</td><td><span class="pill pill-blue">LIGHTING</span></td></tr>
+        <tr><td>08</td><td>Lighting Controller</td><td>Keyence CA-DC20E LED Controller</td><td>1</td><td><span class="pill pill-blue">LIGHTING</span></td></tr>
+        <tr><td>09</td><td>GigE Switch for Cameras</td><td>Netgear GS308E 8-port Gigabit (PoE capable)</td><td>1</td><td><span class="pill pill-blue">NETWORK</span></td></tr>
+        <tr><td>10</td><td>Pylon SDK License</td><td>Basler pylon 7 — Included with cameras</td><td>1</td><td><span class="pill pill-blue">SOFTWARE</span></td></tr>
+        <tr><td>11</td><td>Face Detection Camera</td><td>Logitech BRIO 4K USB (operator station)</td><td>1</td><td><span class="pill pill-blue">CAMERA</span></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- SAFETY & FIELD BOM -->
+  <div class="bom-section reveal">
+    <div class="bom-section-title">SAFETY & FIELD DEVICES <span>SMC + SICK + PATLITE</span></div>
+    <div class="spec-table-wrap">
+      <table class="bom-table">
+        <tr><th>#</th><th>ITEM</th><th>PART / MODEL</th><th>QTY</th><th>CATEGORY</th></tr>
+        <tr><td>01</td><td>Light Curtain</td><td>Sick deTec4 Core — Type 4 OSSD dual channel</td><td>1 set</td><td><span class="pill pill-yellow">SAFETY</span></td></tr>
+        <tr><td>02</td><td>E-Stop Mushroom Head</td><td>Telemecanique XB4BS8445 — Dual channel NC</td><td>2</td><td><span class="pill pill-yellow">SAFETY</span></td></tr>
+        <tr><td>03</td><td>Part Presence Sensor</td><td>Sick WT2S-P310 Photoelectric (compact)</td><td>2</td><td><span class="pill pill-yellow">SENSOR</span></td></tr>
+        <tr><td>04</td><td>Pneumatic Cylinder — Clamp</td><td>SMC CQ2B50-50DZ Non-lube double acting</td><td>4</td><td><span class="pill pill-yellow">PNEUMATIC</span></td></tr>
+        <tr><td>05</td><td>Solenoid Valve</td><td>SMC SY5120 5/2 Single solenoid</td><td>4</td><td><span class="pill pill-yellow">PNEUMATIC</span></td></tr>
+        <tr><td>06</td><td>FRL Unit</td><td>SMC AC30-N03DG Filter Regulator Lubricator</td><td>1</td><td><span class="pill pill-yellow">PNEUMATIC</span></td></tr>
+        <tr><td>07</td><td>Pressure Switch</td><td>SMC ISE30A-01-N Digital Pressure Switch</td><td>1</td><td><span class="pill pill-yellow">PNEUMATIC</span></td></tr>
+        <tr><td>08</td><td>Reed Switch for Cylinders</td><td>SMC D-A93L Reed Switch with LED</td><td>8</td><td><span class="pill pill-yellow">SENSOR</span></td></tr>
+        <tr><td>09</td><td>Andon Stack Light</td><td>Patlite LR6-302WJBW 3-color + buzzer</td><td>1</td><td><span class="pill pill-yellow">ANDON</span></td></tr>
+        <tr><td>10</td><td>Rejection Bin EM Lock</td><td>Electromagnetic Lock 12VDC 500N holding force</td><td>1</td><td><span class="pill pill-yellow">SAFETY</span></td></tr>
+        <tr><td>11</td><td>Fingerprint Module</td><td>ZK Teco SF10 Standalone — dry contact output</td><td>1</td><td><span class="pill pill-yellow">SECURITY</span></td></tr>
+        <tr><td>12</td><td>Nagara Start Switch</td><td>Telemecanique XB4BA31 Spring return green</td><td>1</td><td><span class="pill pill-yellow">OPERATOR</span></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- DATA & INFRASTRUCTURE BOM -->
+  <div class="bom-section reveal">
+    <div class="bom-section-title">DATA & INFRASTRUCTURE <span>STORAGE + NETWORK</span></div>
+    <div class="spec-table-wrap">
+      <table class="bom-table">
+        <tr><th>#</th><th>ITEM</th><th>PART / MODEL</th><th>QTY</th><th>CATEGORY</th></tr>
+        <tr><td>01</td><td>SQL Server License</td><td>Microsoft SQL Server 2022 Standard</td><td>1</td><td><span class="pill pill-green">SOFTWARE</span></td></tr>
+        <tr><td>02</td><td>NVMe Storage — OS</td><td>Samsung 990 Pro 512GB NVMe M.2</td><td>1</td><td><span class="pill pill-green">STORAGE</span></td></tr>
+        <tr><td>03</td><td>NVMe Storage — Data RAID-1</td><td>WD Red SN700 4TB NVMe (x2 for RAID-1)</td><td>2</td><td><span class="pill pill-green">STORAGE</span></td></tr>
+        <tr><td>04</td><td>UPS — Vision IPC</td><td>APC Smart-UPS SMT1500I 1500VA 230V</td><td>1</td><td><span class="pill pill-green">POWER</span></td></tr>
+        <tr><td>05</td><td>Barcode Scanner</td><td>Zebra DS3608-ER USB Fixed Mount Industrial</td><td>1</td><td><span class="pill pill-green">SCANNER</span></td></tr>
+        <tr><td>06</td><td>Windows OS License</td><td>Windows 10 IoT Enterprise LTSC 2021</td><td>1</td><td><span class="pill pill-green">SOFTWARE</span></td></tr>
+        <tr><td>07</td><td>GPU — ONNX Inference</td><td>NVIDIA RTX 3060 12GB (installed in IPC)</td><td>1</td><td><span class="pill pill-green">COMPUTE</span></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- SOFTWARE STACK BOM -->
+  <div class="bom-section reveal">
+    <div class="bom-section-title">SOFTWARE STACK <span>ALL OPEN SOURCE / INCLUDED</span></div>
+    <div class="spec-table-wrap">
+      <table class="bom-table">
+        <tr><th>#</th><th>ITEM</th><th>VERSION / SOURCE</th><th>QTY</th><th>CATEGORY</th></tr>
+        <tr><td>01</td><td>Python Runtime</td><td>Python 3.11 — python.org (Free)</td><td>1</td><td><span class="pill pill-gray">RUNTIME</span></td></tr>
+        <tr><td>02</td><td>OpenCV</td><td>opencv-python 4.9 — PyPI (Free)</td><td>1</td><td><span class="pill pill-gray">VISION</span></td></tr>
+        <tr><td>03</td><td>ONNX Runtime</td><td>onnxruntime-gpu 1.17 — PyPI (Free)</td><td>1</td><td><span class="pill pill-gray">INFERENCE</span></td></tr>
+        <tr><td>04</td><td>Basler Pylon SDK</td><td>pylon 7.x — Included with cameras (Free)</td><td>1</td><td><span class="pill pill-gray">CAMERA SDK</span></td></tr>
+        <tr><td>05</td><td>FastAPI</td><td>fastapi 0.110 — PyPI (Free)</td><td>1</td><td><span class="pill pill-gray">WEB</span></td></tr>
+        <tr><td>06</td><td>ZeroMQ</td><td>pyzmq 26 — PyPI (Free)</td><td>1</td><td><span class="pill pill-gray">MESSAGING</span></td></tr>
+        <tr><td>07</td><td>SQLAlchemy</td><td>sqlalchemy 2.0 — PyPI (Free)</td><td>1</td><td><span class="pill pill-gray">ORM</span></td></tr>
+        <tr><td>08</td><td>InsightFace</td><td>insightface 0.7 — PyPI (Free)</td><td>1</td><td><span class="pill pill-gray">FACE AI</span></td></tr>
+        <tr><td>09</td><td>NSSM Service Manager</td><td>NSSM 2.24 — nssm.cc (Free)</td><td>1</td><td><span class="pill pill-gray">SVCMGR</span></td></tr>
+        <tr><td>10</td><td>React Frontend</td><td>React 18 — npm (Free)</td><td>1</td><td><span class="pill pill-gray">UI</span></td></tr>
+        <tr><td>11</td><td>Git Version Control</td><td>Git 2.x — git-scm.com (Free)</td><td>1</td><td><span class="pill pill-gray">VCS</span></td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- TIMELINE -->
+<section id="timeline">
+  <div class="section-header reveal">
+    <div class="section-number">09 —</div>
+    <h2 class="section-title">DEVELOPMENT<br>TIMELINE</h2>
+  </div>
+
+  <div class="timeline reveal">
+
+    <div class="timeline-item">
+      <div class="timeline-phase">PHASE 0</div>
+      <div class="timeline-title">DEFINE & FREEZE</div>
+      <div class="timeline-weeks">Week 1 — Week 2</div>
+      <div class="timeline-items">
+        <div class="timeline-item-row">Freeze all inspection checkpoints per product (CHC primary, others TBD)</div>
+        <div class="timeline-item-row">Finalize hybrid camera positions and gantry axis requirements</div>
+        <div class="timeline-item-row">Define all field I/O: sensor types, solenoid count, safety wiring</div>
+        <div class="timeline-item-row">Produce Interface Control Document — handed to mechanical team</div>
+        <div class="timeline-item-row">Hardware procurement initiation — PLC, drives, cameras, IPC</div>
+      </div>
+    </div>
+
+    <div class="timeline-item">
+      <div class="timeline-phase">PHASE 1</div>
+      <div class="timeline-title">PLC CORE</div>
+      <div class="timeline-weeks">Week 3 — Week 6</div>
+      <div class="timeline-items">
+        <div class="timeline-item-row">TIA Portal project setup — CPU config, IO mapping, Profinet topology</div>
+        <div class="timeline-item-row">Sinamics S120 drive config — axis homing, MC_MoveAbsolute, MC_Halt</div>
+        <div class="timeline-item-row">FB100 StateMachine — full 14-state SCL implementation</div>
+        <div class="timeline-item-row">Safety F-blocks — E-stop, light curtain, pressure, bin, STO</div>
+        <div class="timeline-item-row">TCP communication blocks — TCON/TSEND/TRCV for vision handshake</div>
+        <div class="timeline-item-row">Fault manager, part counter, Andon control blocks</div>
+      </div>
+    </div>
+
+    <div class="timeline-item">
+      <div class="timeline-phase">PHASE 2</div>
+      <div class="timeline-title">VISION SERVICE</div>
+      <div class="timeline-weeks">Week 4 — Week 8 (parallel with Phase 1)</div>
+      <div class="timeline-items">
+        <div class="timeline-item-row">core/ foundation — config, logger, ZeroMQ topics</div>
+        <div class="timeline-item-row">PLC Comm Service — TCP server, frame parser, protocol</div>
+        <div class="timeline-item-row">Camera Service — Basler Pylon SDK wrapper, 4-camera management</div>
+        <div class="timeline-item-row">Recipe Service — SQL schema, recipe CRUD, cache layer</div>
+        <div class="timeline-item-row">Inspection Service — rule-based checkers per checkpoint</div>
+        <div class="timeline-item-row">DL pipeline skeleton — ONNX loader with passthrough fallback</div>
+        <div class="timeline-item-row">Face Detection Service — InsightFace, operator SQLite DB</div>
+      </div>
+    </div>
+
+    <div class="timeline-item">
+      <div class="timeline-phase">PHASE 3</div>
+      <div class="timeline-title">DATA & DASHBOARD</div>
+      <div class="timeline-weeks">Week 6 — Week 10</div>
+      <div class="timeline-items">
+        <div class="timeline-item-row">SQL Server schema deployment — all tables, indexes, constraints</div>
+        <div class="timeline-item-row">Data Service — cycle record writes, image archival, naming convention</div>
+        <div class="timeline-item-row">Dashboard Service — FastAPI backend, REST endpoints</div>
+        <div class="timeline-item-row">React frontend — product selection, live results, history view</div>
+        <div class="timeline-item-row">WebSocket live feed — checkpoint-by-checkpoint real-time update</div>
+        <div class="timeline-item-row">WinCC Unified HMI — all required screens per SOR</div>
+      </div>
+    </div>
+
+    <div class="timeline-item">
+      <div class="timeline-phase">PHASE 4</div>
+      <div class="timeline-title">INTEGRATION & SIGN-OFF</div>
+      <div class="timeline-weeks">Week 10 — Week 14</div>
+      <div class="timeline-items">
+        <div class="timeline-item-row">Benchtop full-loop test — PLC + Vision IPC + DB, simulated IO</div>
+        <div class="timeline-item-row">Camera calibration — all 4 cameras, intrinsic + extrinsic</div>
+        <div class="timeline-item-row">Recipe teaching — CHC inspection checkpoints, taught positions</div>
+        <div class="timeline-item-row">300-piece continuous run — Cp/CpK measurement per checkpoint</div>
+        <div class="timeline-item-row">R&R study — machine influence verification (target less than 10%)</div>
+        <div class="timeline-item-row">Safety validation — E-stop response, STO, light curtain, bin interlock</div>
+        <div class="timeline-item-row">Availability test — 99.5% target verification over test period</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- DIAGRAMS SECTION -->
+<section id="diagrams">
+  <div class="section-header reveal">
+    <div class="section-number">10 —</div>
+    <h2 class="section-title">SYSTEM<br>DIAGRAMS</h2>
+  </div>
+
+  <!-- DIAGRAM 1: LAYERED SYSTEM ARCHITECTURE -->
+  <div class="diagram-wrap reveal">
+    <div class="diagram-title">DIAGRAM 01 — SYSTEM ARCHITECTURE</div>
+    <div class="diagram-subtitle">Full layered view of all system components and their relationships</div>
+    <svg class="diag-svg" viewBox="0 0 960 620" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrow-red" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#E8001D"/>
+        </marker>
+        <marker id="arrow-blue" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#0084E8"/>
+        </marker>
+        <marker id="arrow-green" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#00E87A"/>
+        </marker>
+        <marker id="arrow-yellow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#E8C000"/>
+        </marker>
+        <marker id="arrow-white" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#888"/>
+        </marker>
+      </defs>
+
+      <!-- Layer backgrounds -->
+      <!-- Field Layer -->
+      <rect x="10" y="10" width="940" height="72" fill="rgba(232,192,0,0.05)" stroke="rgba(232,192,0,0.2)" stroke-width="1" rx="2"/>
+      <text x="20" y="32" fill="#E8C000" font-family="monospace" font-size="10" letter-spacing="2">FIELD LAYER</text>
+      <!-- Field nodes -->
+      <rect x="70" y="38" width="110" height="30" fill="none" stroke="#E8C000" stroke-width="1"/>
+      <text x="125" y="58" fill="#E8C000" font-family="monospace" font-size="10" text-anchor="middle">SMC CLAMPS</text>
+      <rect x="196" y="38" width="110" height="30" fill="none" stroke="#E8C000" stroke-width="1"/>
+      <text x="251" y="58" fill="#E8C000" font-family="monospace" font-size="10" text-anchor="middle">SICK SENSORS</text>
+      <rect x="322" y="38" width="110" height="30" fill="none" stroke="#E8C000" stroke-width="1"/>
+      <text x="377" y="58" fill="#E8C000" font-family="monospace" font-size="10" text-anchor="middle">ZEBRA SCANNER</text>
+      <rect x="448" y="38" width="110" height="30" fill="none" stroke="#E8C000" stroke-width="1"/>
+      <text x="503" y="58" fill="#E8C000" font-family="monospace" font-size="10" text-anchor="middle">FINGERPRINT</text>
+      <rect x="574" y="38" width="110" height="30" fill="none" stroke="#E8C000" stroke-width="1"/>
+      <text x="629" y="58" fill="#E8C000" font-family="monospace" font-size="10" text-anchor="middle">ANDON LIGHT</text>
+      <rect x="700" y="38" width="110" height="30" fill="none" stroke="#FF6B00" stroke-width="1"/>
+      <text x="755" y="58" fill="#FF6B00" font-family="monospace" font-size="10" text-anchor="middle">E-STOP</text>
+      <rect x="826" y="38" width="114" height="30" fill="none" stroke="#FF6B00" stroke-width="1"/>
+      <text x="883" y="58" fill="#FF6B00" font-family="monospace" font-size="10" text-anchor="middle">LIGHT CURTAIN</text>
+
+      <!-- Arrow down: Field → ET200SP -->
+      <line x1="480" y1="82" x2="480" y2="105" stroke="#E8C000" stroke-width="1" marker-end="url(#arrow-yellow)"/>
+      <text x="492" y="98" fill="#444" font-family="monospace" font-size="9">PROFINET IO</text>
+
+      <!-- IO Layer -->
+      <rect x="10" y="108" width="940" height="52" fill="rgba(232,0,29,0.04)" stroke="rgba(232,0,29,0.15)" stroke-width="1" rx="2"/>
+      <text x="20" y="126" fill="#E8001D" font-family="monospace" font-size="10" letter-spacing="2">DISTRIBUTED IO — ET200SP</text>
+      <rect x="200" y="130" width="180" height="20" fill="none" stroke="rgba(232,0,29,0.4)" stroke-width="1"/>
+      <text x="290" y="144" fill="#888" font-family="monospace" font-size="10" text-anchor="middle">DI 16x24VDC × 4 modules</text>
+      <rect x="400" y="130" width="180" height="20" fill="none" stroke="rgba(232,0,29,0.4)" stroke-width="1"/>
+      <text x="490" y="144" fill="#888" font-family="monospace" font-size="10" text-anchor="middle">DQ 16x24VDC × 4 modules</text>
+      <rect x="600" y="130" width="160" height="20" fill="none" stroke="rgba(232,0,29,0.4)" stroke-width="1"/>
+      <text x="680" y="144" fill="#888" font-family="monospace" font-size="10" text-anchor="middle">AI 4×I + Scalance SW</text>
+
+      <!-- Arrow down: IO → PLC -->
+      <line x1="480" y1="160" x2="480" y2="183" stroke="#E8001D" stroke-width="1.5" marker-end="url(#arrow-red)"/>
+      <text x="492" y="176" fill="#444" font-family="monospace" font-size="9">PROFINET RT</text>
+
+      <!-- Control Layer - PLC -->
+      <rect x="10" y="186" width="940" height="72" fill="rgba(232,0,29,0.07)" stroke="rgba(232,0,29,0.3)" stroke-width="1.5" rx="2"/>
+      <text x="20" y="206" fill="#E8001D" font-family="monospace" font-size="10" letter-spacing="2">CONTROL LAYER — SIEMENS S7-1516F (FAIL-SAFE CPU)</text>
+      <!-- PLC main block -->
+      <rect x="60" y="210" width="200" height="36" fill="rgba(232,0,29,0.12)" stroke="#E8001D" stroke-width="1.5"/>
+      <text x="160" y="230" fill="#E8E8E8" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">S7-1516F CPU</text>
+      <text x="160" y="242" fill="#E8001D" font-family="monospace" font-size="9" text-anchor="middle">STANDARD + F-RUNTIME</text>
+      <!-- State machine -->
+      <rect x="280" y="210" width="160" height="36" fill="rgba(232,0,29,0.06)" stroke="rgba(232,0,29,0.4)" stroke-width="1"/>
+      <text x="360" y="230" fill="#E8E8E8" font-family="monospace" font-size="10" text-anchor="middle">FB100</text>
+      <text x="360" y="242" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">STATE MACHINE</text>
+      <!-- Safety blocks -->
+      <rect x="460" y="210" width="160" height="36" fill="rgba(255,107,0,0.08)" stroke="rgba(255,107,0,0.5)" stroke-width="1"/>
+      <text x="540" y="230" fill="#FF6B00" font-family="monospace" font-size="10" text-anchor="middle">F-FB200-204</text>
+      <text x="540" y="242" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">SAFETY BLOCKS</text>
+      <!-- TIA Portal -->
+      <rect x="640" y="210" width="140" height="36" fill="rgba(232,0,29,0.04)" stroke="rgba(232,0,29,0.3)" stroke-width="1"/>
+      <text x="710" y="230" fill="#888" font-family="monospace" font-size="10" text-anchor="middle">TIA PORTAL V18</text>
+      <text x="710" y="242" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">IEC 61131 SCL/LAD</text>
+      <!-- WinCC -->
+      <rect x="800" y="210" width="140" height="36" fill="rgba(232,0,29,0.04)" stroke="rgba(232,0,29,0.3)" stroke-width="1"/>
+      <text x="870" y="230" fill="#888" font-family="monospace" font-size="10" text-anchor="middle">WinCC UNIFIED</text>
+      <text x="870" y="242" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">HMI / TP1500</text>
+
+      <!-- Arrow down-left: PLC → Drives (PROFINET IRT) -->
+      <line x1="200" y1="258" x2="140" y2="308" stroke="#E8001D" stroke-width="1.5" marker-end="url(#arrow-red)"/>
+      <text x="128" y="290" fill="#E8001D" font-family="monospace" font-size="9">PROFINET IRT</text>
+
+      <!-- Arrow down-right: PLC → Vision (TCP) -->
+      <line x1="760" y1="258" x2="820" y2="308" stroke="#0084E8" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+      <text x="750" y="290" fill="#0084E8" font-family="monospace" font-size="9">TCP/IP</text>
+
+      <!-- Motion Layer -->
+      <rect x="10" y="310" width="360" height="72" fill="rgba(255,107,0,0.04)" stroke="rgba(255,107,0,0.2)" stroke-width="1" rx="2"/>
+      <text x="20" y="328" fill="#FF6B00" font-family="monospace" font-size="10" letter-spacing="2">MOTION — SINAMICS S120</text>
+      <rect x="30" y="334" width="90" height="36" fill="rgba(255,107,0,0.08)" stroke="rgba(255,107,0,0.4)" stroke-width="1"/>
+      <text x="75" y="354" fill="#FF6B00" font-family="monospace" font-size="10" text-anchor="middle">X AXIS</text>
+      <text x="75" y="366" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">1FK7 400W</text>
+      <rect x="140" y="334" width="90" height="36" fill="rgba(255,107,0,0.08)" stroke="rgba(255,107,0,0.4)" stroke-width="1"/>
+      <text x="185" y="354" fill="#FF6B00" font-family="monospace" font-size="10" text-anchor="middle">Y AXIS</text>
+      <text x="185" y="366" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">1FK7 400W</text>
+      <rect x="250" y="334" width="90" height="36" fill="rgba(255,107,0,0.08)" stroke="rgba(255,107,0,0.4)" stroke-width="1"/>
+      <text x="295" y="354" fill="#FF6B00" font-family="monospace" font-size="10" text-anchor="middle">Z AXIS</text>
+      <text x="295" y="366" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">1FK7 200W</text>
+
+      <!-- Vision Layer -->
+      <rect x="400" y="310" width="560" height="72" fill="rgba(0,132,232,0.05)" stroke="rgba(0,132,232,0.2)" stroke-width="1" rx="2"/>
+      <text x="412" y="328" fill="#0084E8" font-family="monospace" font-size="10" letter-spacing="2">VISION LAYER — IPC647E + PYTHON SERVICES</text>
+      <rect x="420" y="334" width="100" height="36" fill="rgba(0,132,232,0.1)" stroke="#0084E8" stroke-width="1"/>
+      <text x="470" y="354" fill="#0084E8" font-family="monospace" font-size="10" text-anchor="middle">GANTRY CAM</text>
+      <text x="470" y="366" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">Basler 24MP</text>
+      <rect x="534" y="334" width="100" height="36" fill="rgba(0,132,232,0.06)" stroke="rgba(0,132,232,0.5)" stroke-width="1"/>
+      <text x="584" y="354" fill="#0084E8" font-family="monospace" font-size="10" text-anchor="middle">FIXED CAM 1</text>
+      <text x="584" y="366" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">NRV/PRV Zone</text>
+      <rect x="648" y="334" width="100" height="36" fill="rgba(0,132,232,0.06)" stroke="rgba(0,132,232,0.5)" stroke-width="1"/>
+      <text x="698" y="354" fill="#0084E8" font-family="monospace" font-size="10" text-anchor="middle">FIXED CAM 2</text>
+      <text x="698" y="366" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">Gasket Zone</text>
+      <rect x="762" y="334" width="100" height="36" fill="rgba(0,132,232,0.06)" stroke="rgba(0,132,232,0.5)" stroke-width="1"/>
+      <text x="812" y="354" fill="#0084E8" font-family="monospace" font-size="10" text-anchor="middle">FIXED CAM 3</text>
+      <text x="812" y="366" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">PRV Cap 45°</text>
+      <rect x="875" y="334" width="75" height="36" fill="rgba(0,132,232,0.06)" stroke="rgba(0,132,232,0.3)" stroke-width="1"/>
+      <text x="912" y="354" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">ONNX/CV</text>
+      <text x="912" y="366" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">Inference</text>
+
+      <!-- Arrow down center: Vision → Data -->
+      <line x1="680" y1="382" x2="680" y2="428" stroke="#00E87A" stroke-width="1.5" marker-end="url(#arrow-green)"/>
+      <text x="692" y="410" fill="#00E87A" font-family="monospace" font-size="9">ZeroMQ</text>
+
+      <!-- Arrow down left: Motion feeds back to PLC -->
+      <line x1="185" y1="382" x2="220" y2="428" stroke="#888" stroke-width="1" marker-end="url(#arrow-white)"/>
+
+      <!-- Data Layer -->
+      <rect x="10" y="430" width="940" height="72" fill="rgba(0,232,122,0.04)" stroke="rgba(0,232,122,0.2)" stroke-width="1" rx="2"/>
+      <text x="20" y="448" fill="#00E87A" font-family="monospace" font-size="10" letter-spacing="2">DATA LAYER — SQL SERVER 2022 + IMAGE ARCHIVAL</text>
+      <rect x="60" y="454" width="160" height="36" fill="rgba(0,232,122,0.08)" stroke="#00E87A" stroke-width="1"/>
+      <text x="140" y="474" fill="#00E87A" font-family="monospace" font-size="10" text-anchor="middle">SQL SERVER 2022</text>
+      <text x="140" y="486" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">Local — Phase 1</text>
+      <rect x="240" y="454" width="160" height="36" fill="rgba(0,232,122,0.05)" stroke="rgba(0,232,122,0.4)" stroke-width="1"/>
+      <text x="320" y="474" fill="#00E87A" font-family="monospace" font-size="10" text-anchor="middle">4TB RAID-1</text>
+      <text x="320" y="486" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">Image Archive</text>
+      <rect x="420" y="454" width="160" height="36" fill="rgba(0,232,122,0.05)" stroke="rgba(0,232,122,0.4)" stroke-width="1"/>
+      <text x="500" y="474" fill="#00E87A" font-family="monospace" font-size="10" text-anchor="middle">APC UPS 1500VA</text>
+      <text x="500" y="486" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">Data Protection</text>
+      <rect x="600" y="454" width="160" height="36" fill="rgba(0,232,122,0.03)" stroke="rgba(0,232,122,0.25)" stroke-width="1" stroke-dasharray="4,3"/>
+      <text x="680" y="474" fill="#888" font-family="monospace" font-size="10" text-anchor="middle">MAHLE SERVER</text>
+      <text x="680" y="486" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">Phase 2 Sync</text>
+      <rect x="780" y="454" width="160" height="36" fill="rgba(0,232,122,0.03)" stroke="rgba(0,232,122,0.25)" stroke-width="1" stroke-dasharray="4,3"/>
+      <text x="860" y="474" fill="#888" font-family="monospace" font-size="10" text-anchor="middle">OPC-UA SERVER</text>
+      <text x="860" y="486" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">MES Integration P2</text>
+
+      <!-- Arrow down: Data → Dashboard -->
+      <line x1="480" y1="502" x2="480" y2="545" stroke="#888" stroke-width="1" marker-end="url(#arrow-white)"/>
+
+      <!-- HMI/Dashboard Layer -->
+      <rect x="10" y="548" width="940" height="52" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.06)" stroke-width="1" rx="2"/>
+      <text x="20" y="566" fill="#888" font-family="monospace" font-size="10" letter-spacing="2">OPERATOR INTERFACE</text>
+      <rect x="120" y="572" width="180" height="22" fill="none" stroke="rgba(232,0,29,0.3)" stroke-width="1"/>
+      <text x="210" y="587" fill="#888" font-family="monospace" font-size="10" text-anchor="middle">WinCC Unified HMI</text>
+      <rect x="320" y="572" width="200" height="22" fill="none" stroke="rgba(0,132,232,0.3)" stroke-width="1"/>
+      <text x="420" y="587" fill="#888" font-family="monospace" font-size="10" text-anchor="middle">FastAPI Dashboard :8000</text>
+      <rect x="540" y="572" width="200" height="22" fill="none" stroke="rgba(0,132,232,0.3)" stroke-width="1"/>
+      <text x="640" y="587" fill="#888" font-family="monospace" font-size="10" text-anchor="middle">React + WebSocket Live</text>
+      <rect x="760" y="572" width="180" height="22" fill="none" stroke="rgba(0,232,122,0.3)" stroke-width="1"/>
+      <text x="850" y="587" fill="#888" font-family="monospace" font-size="10" text-anchor="middle">Inspection Results View</text>
+    </svg>
+
+    <div class="diagram-legend">
+      <div class="legend-item"><div class="legend-line" style="background:var(--red)"></div> Profinet / PLC Control</div>
+      <div class="legend-item"><div class="legend-line" style="background:var(--blue)"></div> TCP/IP Vision Comm</div>
+      <div class="legend-item"><div class="legend-line" style="background:var(--green)"></div> ZeroMQ Data Flow</div>
+      <div class="legend-item"><div class="legend-line" style="background:var(--yellow)"></div> Field Device IO</div>
+      <div class="legend-item"><div class="legend-line" style="background:#FF6B00"></div> Safety / Motion</div>
+      <div class="legend-item"><div class="legend-line" style="background:#888; border-top: 1px dashed #888; height:0"></div> Phase 2 (Future)</div>
+    </div>
+  </div>
+
+  <!-- DIAGRAM 2: NETWORK TOPOLOGY -->
+  <div class="diagram-wrap reveal">
+    <div class="diagram-title">DIAGRAM 02 — NETWORK TOPOLOGY</div>
+    <div class="diagram-subtitle">Two isolated networks — real-time Profinet control plane and standard Ethernet data plane</div>
+    <svg class="diag-svg" viewBox="0 0 960 480" xmlns="http://www.w3.org/2000/svg">
+
+      <!-- Profinet Network Zone -->
+      <rect x="10" y="10" width="450" height="360" fill="rgba(232,0,29,0.03)" stroke="rgba(232,0,29,0.25)" stroke-width="1.5" stroke-dasharray="6,3" rx="4"/>
+      <text x="26" y="32" fill="#E8001D" font-family="monospace" font-size="11" letter-spacing="2">PROFINET RT NETWORK — 192.168.0.x</text>
+
+      <!-- Scalance Switch -->
+      <rect x="170" y="50" width="130" height="44" fill="rgba(232,0,29,0.1)" stroke="#E8001D" stroke-width="1.5" rx="2"/>
+      <text x="235" y="70" fill="#E8E8E8" font-family="monospace" font-size="11" text-anchor="middle" font-weight="bold">SCALANCE XC208</text>
+      <text x="235" y="84" fill="#E8001D" font-family="monospace" font-size="9" text-anchor="middle">MANAGED SWITCH</text>
+
+      <!-- PLC -->
+      <rect x="30" y="150" width="130" height="44" fill="rgba(232,0,29,0.12)" stroke="#E8001D" stroke-width="2" rx="2"/>
+      <text x="95" y="170" fill="#E8E8E8" font-family="monospace" font-size="11" text-anchor="middle" font-weight="bold">S7-1516F</text>
+      <text x="95" y="184" fill="#E8001D" font-family="monospace" font-size="9" text-anchor="middle">192.168.0.1</text>
+
+      <!-- ET200SP 1 -->
+      <rect x="30" y="260" width="130" height="44" fill="rgba(232,0,29,0.06)" stroke="rgba(232,0,29,0.5)" stroke-width="1" rx="2"/>
+      <text x="95" y="280" fill="#E8E8E8" font-family="monospace" font-size="11" text-anchor="middle">ET200SP IO1</text>
+      <text x="95" y="294" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">192.168.0.10</text>
+
+      <!-- ET200SP 2 -->
+      <rect x="180" y="260" width="130" height="44" fill="rgba(232,0,29,0.06)" stroke="rgba(232,0,29,0.5)" stroke-width="1" rx="2"/>
+      <text x="245" y="280" fill="#E8E8E8" font-family="monospace" font-size="11" text-anchor="middle">ET200SP IO2</text>
+      <text x="245" y="294" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">192.168.0.11</text>
+
+      <!-- Sinamics S120 -->
+      <rect x="310" y="150" width="130" height="44" fill="rgba(255,107,0,0.1)" stroke="#FF6B00" stroke-width="1.5" rx="2"/>
+      <text x="375" y="170" fill="#FF6B00" font-family="monospace" font-size="11" text-anchor="middle" font-weight="bold">SINAMICS S120</text>
+      <text x="375" y="184" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">192.168.0.20</text>
+
+      <!-- Motor modules -->
+      <rect x="310" y="260" width="38" height="36" fill="rgba(255,107,0,0.08)" stroke="rgba(255,107,0,0.4)" stroke-width="1"/>
+      <text x="329" y="280" fill="#FF6B00" font-family="monospace" font-size="9" text-anchor="middle">X</text>
+      <text x="329" y="291" fill="#888" font-family="monospace" font-size="8" text-anchor="middle">AXIS</text>
+      <rect x="356" y="260" width="38" height="36" fill="rgba(255,107,0,0.08)" stroke="rgba(255,107,0,0.4)" stroke-width="1"/>
+      <text x="375" y="280" fill="#FF6B00" font-family="monospace" font-size="9" text-anchor="middle">Y</text>
+      <text x="375" y="291" fill="#888" font-family="monospace" font-size="8" text-anchor="middle">AXIS</text>
+      <rect x="402" y="260" width="38" height="36" fill="rgba(255,107,0,0.08)" stroke="rgba(255,107,0,0.4)" stroke-width="1"/>
+      <text x="421" y="280" fill="#FF6B00" font-family="monospace" font-size="9" text-anchor="middle">Z</text>
+      <text x="421" y="291" fill="#888" font-family="monospace" font-size="8" text-anchor="middle">AXIS</text>
+
+      <!-- Lines: Switch to PLC -->
+      <line x1="200" y1="94" x2="120" y2="150" stroke="#E8001D" stroke-width="1.5" class="flow-line"/>
+      <!-- Switch to S120 -->
+      <line x1="280" y1="94" x2="360" y2="150" stroke="#FF6B00" stroke-width="1.5" class="flow-line"/>
+      <!-- PLC to ET200SP 1 -->
+      <line x1="95" y1="194" x2="95" y2="260" stroke="#E8001D" stroke-width="1" class="flow-line"/>
+      <!-- Switch to ET200SP 2 -->
+      <line x1="235" y1="94" x2="245" y2="260" stroke="#E8001D" stroke-width="1" class="flow-line"/>
+      <!-- S120 to motors -->
+      <line x1="375" y1="194" x2="375" y2="260" stroke="#FF6B00" stroke-width="1" class="flow-line"/>
+
+      <!-- Ethernet Network Zone -->
+      <rect x="480" y="10" width="470" height="360" fill="rgba(0,132,232,0.03)" stroke="rgba(0,132,232,0.25)" stroke-width="1.5" stroke-dasharray="6,3" rx="4"/>
+      <text x="496" y="32" fill="#0084E8" font-family="monospace" font-size="11" letter-spacing="2">MACHINE ETHERNET — 192.168.1.x</text>
+
+      <!-- Ethernet Switch -->
+      <rect x="625" y="50" width="130" height="44" fill="rgba(0,132,232,0.1)" stroke="#0084E8" stroke-width="1.5" rx="2"/>
+      <text x="690" y="70" fill="#E8E8E8" font-family="monospace" font-size="11" text-anchor="middle" font-weight="bold">NETGEAR GS308E</text>
+      <text x="690" y="84" fill="#0084E8" font-family="monospace" font-size="9" text-anchor="middle">GIGABIT SWITCH</text>
+
+      <!-- S7 PN2 -->
+      <rect x="496" y="150" width="120" height="44" fill="rgba(232,0,29,0.08)" stroke="rgba(232,0,29,0.4)" stroke-width="1" rx="2"/>
+      <text x="556" y="170" fill="#E8E8E8" font-family="monospace" font-size="10" text-anchor="middle">S7-1516F PN2</text>
+      <text x="556" y="184" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">192.168.1.1</text>
+
+      <!-- Vision IPC -->
+      <rect x="640" y="150" width="120" height="44" fill="rgba(0,132,232,0.12)" stroke="#0084E8" stroke-width="2" rx="2"/>
+      <text x="700" y="170" fill="#0084E8" font-family="monospace" font-size="11" text-anchor="middle" font-weight="bold">VISION IPC</text>
+      <text x="700" y="184" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">192.168.1.10</text>
+
+      <!-- HMI -->
+      <rect x="790" y="150" width="120" height="44" fill="rgba(232,0,29,0.06)" stroke="rgba(232,0,29,0.3)" stroke-width="1" rx="2"/>
+      <text x="850" y="170" fill="#E8E8E8" font-family="monospace" font-size="10" text-anchor="middle">TP1500 HMI</text>
+      <text x="850" y="184" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">192.168.1.30</text>
+
+      <!-- Cameras -->
+      <rect x="496" y="260" width="88" height="44" fill="rgba(0,132,232,0.08)" stroke="rgba(0,132,232,0.4)" stroke-width="1" rx="2"/>
+      <text x="540" y="280" fill="#0084E8" font-family="monospace" font-size="9" text-anchor="middle">GANTRY CAM</text>
+      <text x="540" y="293" fill="#888" font-family="monospace" font-size="8" text-anchor="middle">192.168.1.20</text>
+
+      <rect x="594" y="260" width="88" height="44" fill="rgba(0,132,232,0.06)" stroke="rgba(0,132,232,0.3)" stroke-width="1" rx="2"/>
+      <text x="638" y="280" fill="#0084E8" font-family="monospace" font-size="9" text-anchor="middle">FIXED CAM 1</text>
+      <text x="638" y="293" fill="#888" font-family="monospace" font-size="8" text-anchor="middle">192.168.1.21</text>
+
+      <rect x="692" y="260" width="88" height="44" fill="rgba(0,132,232,0.06)" stroke="rgba(0,132,232,0.3)" stroke-width="1" rx="2"/>
+      <text x="736" y="280" fill="#0084E8" font-family="monospace" font-size="9" text-anchor="middle">FIXED CAM 2</text>
+      <text x="736" y="293" fill="#888" font-family="monospace" font-size="8" text-anchor="middle">192.168.1.22</text>
+
+      <rect x="790" y="260" width="88" height="44" fill="rgba(0,132,232,0.06)" stroke="rgba(0,132,232,0.3)" stroke-width="1" rx="2"/>
+      <text x="834" y="280" fill="#0084E8" font-family="monospace" font-size="9" text-anchor="middle">FIXED CAM 3</text>
+      <text x="834" y="293" fill="#888" font-family="monospace" font-size="8" text-anchor="middle">192.168.1.23</text>
+
+      <!-- Ethernet switch lines -->
+      <line x1="660" y1="94" x2="590" y2="150" stroke="#E8001D" stroke-width="1.5" class="flow-line"/>
+      <line x1="690" y1="94" x2="700" y2="150" stroke="#0084E8" stroke-width="1.5" class="flow-line"/>
+      <line x1="720" y1="94" x2="820" y2="150" stroke="#E8001D" stroke-width="1" class="flow-line"/>
+      <line x1="650" y1="94" x2="580" y2="260" stroke="#0084E8" stroke-width="1" class="flow-line"/>
+      <line x1="670" y1="94" x2="676" y2="260" stroke="#0084E8" stroke-width="1" class="flow-line"/>
+      <line x1="700" y1="94" x2="774" y2="260" stroke="#0084E8" stroke-width="1" class="flow-line"/>
+      <line x1="720" y1="94" x2="872" y2="260" stroke="#0084E8" stroke-width="1" class="flow-line"/>
+
+      <!-- Phase 2 plant network -->
+      <rect x="200" y="400" width="560" height="60" fill="rgba(0,232,122,0.03)" stroke="rgba(0,232,122,0.2)" stroke-width="1" stroke-dasharray="5,3" rx="4"/>
+      <text x="480" y="418" fill="#00E87A" font-family="monospace" font-size="10" letter-spacing="2" text-anchor="middle">MAHLE PLANT NETWORK — 10.x.x.x (PHASE 2)</text>
+      <rect x="310" y="428" width="120" height="24" fill="none" stroke="rgba(0,232,122,0.3)" stroke-width="1"/>
+      <text x="370" y="444" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">MAHLE SERVER</text>
+      <rect x="450" y="428" width="120" height="24" fill="none" stroke="rgba(0,232,122,0.3)" stroke-width="1"/>
+      <text x="510" y="444" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">QUALITY PCs</text>
+
+      <!-- Vision IPC to plant (phase 2) -->
+      <line x1="700" y1="374" x2="700" y2="400" stroke="#00E87A" stroke-width="1" stroke-dasharray="4,3"/>
+      <text x="708" y="392" fill="#00E87A" font-family="monospace" font-size="8">NIC2 P2</text>
+
+      <!-- Bridge between networks at PLC -->
+      <line x1="460" y1="172" x2="496" y2="172" stroke="#888" stroke-width="1.5" stroke-dasharray="3,2"/>
+      <text x="470" y="168" fill="#444" font-family="monospace" font-size="8">ISOLATED</text>
+    </svg>
+    <div class="diagram-legend">
+      <div class="legend-item"><div class="legend-line" style="background:var(--red)"></div> Profinet RT (1ms cycle)</div>
+      <div class="legend-item"><div class="legend-line" style="background:var(--blue)"></div> GigE Vision / TCP</div>
+      <div class="legend-item"><div class="legend-line" style="background:var(--green)"></div> Phase 2 Plant Network</div>
+      <div class="legend-item"><div class="legend-line" style="background:#888; height:0; border-top:1px dashed #888"></div> Isolated — No crossover</div>
+    </div>
+  </div>
+
+  <!-- DIAGRAM 3: COMMUNICATION SEQUENCE -->
+  <div class="diagram-wrap reveal">
+    <div class="diagram-title">DIAGRAM 03 — COMMUNICATION SEQUENCE FLOW</div>
+    <div class="diagram-subtitle">Message sequence for one complete inspection cycle — from part placement to DB write</div>
+    <svg class="diag-svg" viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg">
+
+      <!-- Actors / columns -->
+      <rect x="20" y="10" width="120" height="36" fill="rgba(232,192,0,0.1)" stroke="#E8C000" stroke-width="1.5" rx="2"/>
+      <text x="80" y="28" fill="#E8C000" font-family="monospace" font-size="11" text-anchor="middle" font-weight="bold">OPERATOR</text>
+      <text x="80" y="40" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">Field</text>
+      <line x1="80" y1="46" x2="80" y2="550" stroke="rgba(232,192,0,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+
+      <rect x="200" y="10" width="130" height="36" fill="rgba(232,0,29,0.1)" stroke="#E8001D" stroke-width="1.5" rx="2"/>
+      <text x="265" y="28" fill="#E8001D" font-family="monospace" font-size="11" text-anchor="middle" font-weight="bold">S7-1516F</text>
+      <text x="265" y="40" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">PLC</text>
+      <line x1="265" y1="46" x2="265" y2="550" stroke="rgba(232,0,29,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+
+      <rect x="400" y="10" width="130" height="36" fill="rgba(0,132,232,0.1)" stroke="#0084E8" stroke-width="1.5" rx="2"/>
+      <text x="465" y="28" fill="#0084E8" font-family="monospace" font-size="11" text-anchor="middle" font-weight="bold">VISION IPC</text>
+      <text x="465" y="40" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">Python Services</text>
+      <line x1="465" y1="46" x2="465" y2="550" stroke="rgba(0,132,232,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+
+      <rect x="600" y="10" width="130" height="36" fill="rgba(0,232,122,0.1)" stroke="#00E87A" stroke-width="1.5" rx="2"/>
+      <text x="665" y="28" fill="#00E87A" font-family="monospace" font-size="11" text-anchor="middle" font-weight="bold">SQL SERVER</text>
+      <text x="665" y="40" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">Data Service</text>
+      <line x1="665" y1="46" x2="665" y2="550" stroke="rgba(0,232,122,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+
+      <rect x="800" y="10" width="130" height="36" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.15)" stroke-width="1.5" rx="2"/>
+      <text x="865" y="28" fill="#E8E8E8" font-family="monospace" font-size="11" text-anchor="middle" font-weight="bold">DASHBOARD</text>
+      <text x="865" y="40" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">FastAPI/React</text>
+      <line x1="865" y1="46" x2="865" y2="550" stroke="rgba(255,255,255,0.06)" stroke-width="1" stroke-dasharray="3,3"/>
+
+      <!-- Step labels -->
+      <!-- Step 1 -->
+      <rect x="0" y="68" width="12" height="24" fill="#E8C000"/>
+      <text x="6" y="84" fill="#0A0A0A" font-family="monospace" font-size="9" text-anchor="middle" font-weight="bold">1</text>
+      <text x="18" y="84" fill="#666" font-family="monospace" font-size="10">Place Part → SICK Sensor Fires</text>
+      <line x1="80" y1="80" x2="258" y2="80" stroke="#E8C000" stroke-width="1.5" marker-end="url(#arrow-yellow)"/>
+
+      <!-- Step 2 -->
+      <rect x="0" y="106" width="12" height="24" fill="#E8001D"/>
+      <text x="6" y="122" fill="#fff" font-family="monospace" font-size="9" text-anchor="middle" font-weight="bold">2</text>
+      <text x="18" y="118" fill="#666" font-family="monospace" font-size="10">Barcode Scanner Triggered (auto)</text>
+      <line x1="265" y1="118" x2="80" y2="118" stroke="#E8001D" stroke-width="1" stroke-dasharray="3,2" marker-end="url(#arrow-yellow)"/>
+      <text x="150" y="113" fill="#444" font-family="monospace" font-size="9">Barcode Read</text>
+
+      <!-- Step 3 -->
+      <rect x="0" y="144" width="12" height="24" fill="#E8001D"/>
+      <text x="6" y="160" fill="#fff" font-family="monospace" font-size="9" text-anchor="middle" font-weight="bold">3</text>
+      <text x="18" y="156" fill="#666" font-family="monospace" font-size="10">Face Auth Check → Operator Verified</text>
+      <line x1="80" y1="156" x2="258" y2="156" stroke="#E8C000" stroke-width="1" marker-end="url(#arrow-red)"/>
+      <text x="155" y="151" fill="#444" font-family="monospace" font-size="9">Auth Signal</text>
+
+      <!-- Step 4 -->
+      <rect x="0" y="182" width="12" height="24" fill="#E8001D"/>
+      <text x="6" y="198" fill="#fff" font-family="monospace" font-size="9" text-anchor="middle" font-weight="bold">4</text>
+      <text x="18" y="194" fill="#666" font-family="monospace" font-size="10">Operator presses Nagara → S06 Clamp</text>
+      <line x1="80" y1="194" x2="258" y2="194" stroke="#E8C000" stroke-width="1.5" marker-end="url(#arrow-red)"/>
+
+      <!-- Step 5 -->
+      <rect x="0" y="220" width="12" height="24" fill="#0084E8"/>
+      <text x="6" y="236" fill="#fff" font-family="monospace" font-size="9" text-anchor="middle" font-weight="bold">5</text>
+      <text x="18" y="232" fill="#666" font-family="monospace" font-size="10">PLC sends Trigger Frame (16 bytes TCP)</text>
+      <line x1="265" y1="232" x2="458" y2="232" stroke="#0084E8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+      <text x="340" y="227" fill="#0084E8" font-family="monospace" font-size="9">CMD+ModelID+Barcode</text>
+
+      <!-- Step 6 -->
+      <rect x="0" y="258" width="12" height="24" fill="#0084E8"/>
+      <text x="6" y="274" fill="#fff" font-family="monospace" font-size="9" text-anchor="middle" font-weight="bold">6</text>
+      <text x="18" y="270" fill="#666" font-family="monospace" font-size="10">Camera Service: all 4 cameras fire</text>
+      <line x1="465" y1="270" x2="465" y2="270" stroke="#0084E8" stroke-width="1"/>
+      <rect x="420" y="258" width="90" height="22" fill="rgba(0,132,232,0.1)" stroke="rgba(0,132,232,0.4)" stroke-width="1"/>
+      <text x="465" y="273" fill="#0084E8" font-family="monospace" font-size="9" text-anchor="middle">CAPTURE × 4</text>
+
+      <!-- Step 7 -->
+      <rect x="0" y="296" width="12" height="24" fill="#0084E8"/>
+      <text x="6" y="312" fill="#fff" font-family="monospace" font-size="9" text-anchor="middle" font-weight="bold">7</text>
+      <text x="18" y="308" fill="#666" font-family="monospace" font-size="10">Inspection Engine: Rule-based + ONNX</text>
+      <rect x="420" y="296" width="90" height="22" fill="rgba(0,132,232,0.1)" stroke="rgba(0,132,232,0.4)" stroke-width="1"/>
+      <text x="465" y="311" fill="#0084E8" font-family="monospace" font-size="9" text-anchor="middle">V01→V22 CHECK</text>
+
+      <!-- Step 8 -->
+      <rect x="0" y="334" width="12" height="24" fill="#0084E8"/>
+      <text x="6" y="350" fill="#fff" font-family="monospace" font-size="9" text-anchor="middle" font-weight="bold">8</text>
+      <text x="18" y="346" fill="#666" font-family="monospace" font-size="10">Live checkpoint results → Dashboard WS</text>
+      <line x1="465" y1="346" x2="858" y2="346" stroke="#888" stroke-width="1" stroke-dasharray="3,2" marker-end="url(#arrow-white)"/>
+      <text x="650" y="341" fill="#444" font-family="monospace" font-size="9">WebSocket PUB</text>
+
+      <!-- Step 9 -->
+      <rect x="0" y="372" width="12" height="24" fill="#0084E8"/>
+      <text x="6" y="388" fill="#fff" font-family="monospace" font-size="9" text-anchor="middle" font-weight="bold">9</text>
+      <text x="18" y="384" fill="#666" font-family="monospace" font-size="10">Result Frame (32 bytes) → PLC</text>
+      <line x1="465" y1="384" x2="272" y2="384" stroke="#0084E8" stroke-width="2" marker-end="url(#arrow-red)"/>
+      <text x="340" y="379" fill="#0084E8" font-family="monospace" font-size="9">OK/NG + Checkpoint bits</text>
+
+      <!-- Step 10 -->
+      <rect x="0" y="410" width="12" height="24" fill="#E8001D"/>
+      <text x="6" y="426" fill="#fff" font-family="monospace" font-size="9" text-anchor="middle" font-weight="bold">10</text>
+      <text x="18" y="422" fill="#666" font-family="monospace" font-size="10">PLC: OK → Decamp / NG → Hold + Andon</text>
+      <line x1="265" y1="422" x2="80" y2="422" stroke="#E8001D" stroke-width="1.5" marker-end="url(#arrow-yellow)"/>
+      <text x="155" y="417" fill="#444" font-family="monospace" font-size="9">Andon + State</text>
+
+      <!-- Step 11 -->
+      <rect x="0" y="448" width="12" height="24" fill="#00E87A"/>
+      <text x="6" y="464" fill="#0A0A0A" font-family="monospace" font-size="9" text-anchor="middle" font-weight="bold">11</text>
+      <text x="18" y="460" fill="#666" font-family="monospace" font-size="10">Data Service writes full record + images</text>
+      <line x1="465" y1="460" x2="658" y2="460" stroke="#00E87A" stroke-width="1.5" marker-end="url(#arrow-green)"/>
+      <text x="545" y="455" fill="#00E87A" font-family="monospace" font-size="9">INSERT + Archive</text>
+
+      <!-- Step 12 -->
+      <rect x="0" y="486" width="12" height="24" fill="#00E87A"/>
+      <text x="6" y="502" fill="#0A0A0A" font-family="monospace" font-size="9" text-anchor="middle" font-weight="bold">12</text>
+      <text x="18" y="498" fill="#666" font-family="monospace" font-size="10">Dashboard refreshed — result available</text>
+      <line x1="665" y1="498" x2="858" y2="498" stroke="#888" stroke-width="1" stroke-dasharray="3,2" marker-end="url(#arrow-white)"/>
+      <text x="730" y="493" fill="#444" font-family="monospace" font-size="9">History update</text>
+    </svg>
+  </div>
+
+  <!-- DIAGRAM 4: ZEROMQ SERVICE TOPOLOGY -->
+  <div class="diagram-wrap reveal">
+    <div class="diagram-title">DIAGRAM 04 — ZEROMQ SERVICE COMMUNICATION TOPOLOGY</div>
+    <div class="diagram-subtitle">Internal message bus connecting all 7 vision IPC services</div>
+    <svg class="diag-svg" viewBox="0 0 960 420" xmlns="http://www.w3.org/2000/svg">
+
+      <!-- Central bus representation -->
+      <rect x="350" y="180" width="260" height="60" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.15)" stroke-width="2" stroke-dasharray="5,3" rx="4"/>
+      <text x="480" y="207" fill="#888" font-family="monospace" font-size="12" text-anchor="middle" font-weight="bold">ZeroMQ MESSAGE BUS</text>
+      <text x="480" y="225" fill="#444" font-family="monospace" font-size="10" text-anchor="middle">PUSH/PULL · PUB/SUB · REQ/REP</text>
+
+      <!-- SVC 01: PLC Comm -->
+      <rect x="20" y="80" width="140" height="56" fill="rgba(232,0,29,0.1)" stroke="#E8001D" stroke-width="1.5" rx="2"/>
+      <text x="90" y="102" fill="#E8001D" font-family="monospace" font-size="10" text-anchor="middle" font-weight="bold">SVC-01</text>
+      <text x="90" y="116" fill="#E8E8E8" font-family="monospace" font-size="10" text-anchor="middle">PLC COMM</text>
+      <text x="90" y="128" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">TCP ↔ PLC</text>
+      <!-- Line to bus -->
+      <line x1="160" y1="108" x2="350" y2="200" stroke="#E8001D" stroke-width="1.5" marker-end="url(#arrow-red)"/>
+      <text x="230" y="148" fill="#E8001D" font-family="monospace" font-size="9">PUSH trigger</text>
+
+      <!-- SVC 02: Camera -->
+      <rect x="20" y="200" width="140" height="56" fill="rgba(0,132,232,0.1)" stroke="#0084E8" stroke-width="1.5" rx="2"/>
+      <text x="90" y="222" fill="#0084E8" font-family="monospace" font-size="10" text-anchor="middle" font-weight="bold">SVC-02</text>
+      <text x="90" y="236" fill="#E8E8E8" font-family="monospace" font-size="10" text-anchor="middle">CAMERA</text>
+      <text x="90" y="248" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">Pylon SDK</text>
+      <!-- Line to bus -->
+      <line x1="160" y1="228" x2="350" y2="210" stroke="#0084E8" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+      <text x="225" y="226" fill="#0084E8" font-family="monospace" font-size="9">PUB frames</text>
+
+      <!-- SVC 05: Face -->
+      <rect x="20" y="310" width="140" height="56" fill="rgba(255,107,0,0.1)" stroke="#FF6B00" stroke-width="1.5" rx="2"/>
+      <text x="90" y="332" fill="#FF6B00" font-family="monospace" font-size="10" text-anchor="middle" font-weight="bold">SVC-05</text>
+      <text x="90" y="346" fill="#E8E8E8" font-family="monospace" font-size="10" text-anchor="middle">FACE DETECT</text>
+      <text x="90" y="358" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">InsightFace</text>
+      <!-- Line to bus -->
+      <line x1="160" y1="338" x2="350" y2="220" stroke="#FF6B00" stroke-width="1.5" marker-end="url(#arrow-red)"/>
+      <text x="210" y="302" fill="#FF6B00" font-family="monospace" font-size="9">PUSH auth</text>
+
+      <!-- SVC 03: Inspection (center top) -->
+      <rect x="400" y="30" width="160" height="56" fill="rgba(0,132,232,0.15)" stroke="#0084E8" stroke-width="2" rx="2"/>
+      <text x="480" y="52" fill="#0084E8" font-family="monospace" font-size="10" text-anchor="middle" font-weight="bold">SVC-03 ★ CORE</text>
+      <text x="480" y="66" fill="#E8E8E8" font-family="monospace" font-size="10" text-anchor="middle">INSPECTION ENGINE</text>
+      <text x="480" y="78" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">OpenCV + ONNX</text>
+      <!-- Line to/from bus -->
+      <line x1="480" y1="86" x2="480" y2="180" stroke="#0084E8" stroke-width="2"/>
+      <polygon points="480,180 475,168 485,168" fill="#0084E8"/>
+
+      <!-- SVC 04: Recipe -->
+      <rect x="800" y="80" width="140" height="56" fill="rgba(232,192,0,0.1)" stroke="#E8C000" stroke-width="1.5" rx="2"/>
+      <text x="870" y="102" fill="#E8C000" font-family="monospace" font-size="10" text-anchor="middle" font-weight="bold">SVC-04</text>
+      <text x="870" y="116" fill="#E8E8E8" font-family="monospace" font-size="10" text-anchor="middle">RECIPE</text>
+      <text x="870" y="128" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">SQL + Cache</text>
+      <!-- Line to/from bus -->
+      <line x1="800" y1="108" x2="610" y2="200" stroke="#E8C000" stroke-width="1.5"/>
+      <polygon points="610,200 618,193 622,204" fill="#E8C000"/>
+      <text x="680" y="148" fill="#E8C000" font-family="monospace" font-size="9">REQ/REP</text>
+
+      <!-- SVC 06: Data -->
+      <rect x="800" y="200" width="140" height="56" fill="rgba(0,232,122,0.1)" stroke="#00E87A" stroke-width="1.5" rx="2"/>
+      <text x="870" y="222" fill="#00E87A" font-family="monospace" font-size="10" text-anchor="middle" font-weight="bold">SVC-06</text>
+      <text x="870" y="236" fill="#E8E8E8" font-family="monospace" font-size="10" text-anchor="middle">DATA SERVICE</text>
+      <text x="870" y="248" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">SQL + Archive</text>
+      <!-- Line from bus -->
+      <line x1="610" y1="210" x2="800" y2="228" stroke="#00E87A" stroke-width="1.5" marker-end="url(#arrow-green)"/>
+      <text x="680" y="228" fill="#00E87A" font-family="monospace" font-size="9">PUSH record</text>
+
+      <!-- SVC 07: Dashboard -->
+      <rect x="800" y="310" width="140" height="56" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" rx="2"/>
+      <text x="870" y="332" fill="#E8E8E8" font-family="monospace" font-size="10" text-anchor="middle" font-weight="bold">SVC-07</text>
+      <text x="870" y="346" fill="#E8E8E8" font-family="monospace" font-size="10" text-anchor="middle">DASHBOARD</text>
+      <text x="870" y="358" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">FastAPI + React</text>
+      <!-- Line from bus (SUB live results) -->
+      <line x1="610" y1="220" x2="800" y2="338" stroke="#888" stroke-width="1.5" marker-end="url(#arrow-white)"/>
+      <text x="690" y="300" fill="#444" font-family="monospace" font-size="9">SUB live results</text>
+    </svg>
+    <div class="diagram-legend">
+      <div class="legend-item"><div class="legend-line" style="background:var(--red)"></div> PUSH — fire and forget command</div>
+      <div class="legend-item"><div class="legend-line" style="background:var(--blue)"></div> PUB — broadcast to all subscribers</div>
+      <div class="legend-item"><div class="legend-line" style="background:var(--yellow)"></div> REQ/REP — synchronous request</div>
+      <div class="legend-item"><div class="legend-line" style="background:var(--green)"></div> PULL — consume from queue</div>
+    </div>
+  </div>
+
+  <!-- DIAGRAM 5: STATE MACHINE FLOW -->
+  <div class="diagram-wrap reveal">
+    <div class="diagram-title">DIAGRAM 05 — PLC STATE MACHINE TRANSITION FLOW</div>
+    <div class="diagram-subtitle">S7-1516F FB100 state transitions and conditions — all 14 states</div>
+    <svg class="diag-svg" viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg">
+
+      <!-- Helper function: state boxes -->
+      <!-- Row 1: Init flow -->
+      <!-- S00 -->
+      <rect x="30" y="30" width="100" height="50" fill="rgba(255,255,255,0.04)" stroke="#444" stroke-width="1.5" rx="3"/>
+      <text x="80" y="52" fill="#888" font-family="monospace" font-size="10" text-anchor="middle" font-weight="bold">S00</text>
+      <text x="80" y="66" fill="#666" font-family="monospace" font-size="9" text-anchor="middle">POWER INIT</text>
+
+      <!-- S00→S01 -->
+      <line x1="130" y1="55" x2="178" y2="55" stroke="#888" stroke-width="1.5" marker-end="url(#arrow-white)"/>
+      <text x="154" y="50" fill="#444" font-family="monospace" font-size="8">Safety OK</text>
+
+      <!-- S01 -->
+      <rect x="178" y="30" width="100" height="50" fill="rgba(255,255,255,0.04)" stroke="#444" stroke-width="1.5" rx="3"/>
+      <text x="228" y="52" fill="#888" font-family="monospace" font-size="10" text-anchor="middle" font-weight="bold">S01</text>
+      <text x="228" y="66" fill="#666" font-family="monospace" font-size="9" text-anchor="middle">HOME</text>
+
+      <!-- S01→S02 -->
+      <line x1="278" y1="55" x2="326" y2="55" stroke="#888" stroke-width="1.5" marker-end="url(#arrow-white)"/>
+      <text x="302" y="50" fill="#444" font-family="monospace" font-size="8">Homed + Bin OK</text>
+
+      <!-- S02 IDLE - highlighted green -->
+      <rect x="326" y="20" width="110" height="60" fill="rgba(0,232,122,0.1)" stroke="#00E87A" stroke-width="2" rx="3"/>
+      <text x="381" y="47" fill="#00E87A" font-family="monospace" font-size="11" text-anchor="middle" font-weight="bold">S02</text>
+      <text x="381" y="61" fill="#E8E8E8" font-family="monospace" font-size="10" text-anchor="middle">IDLE / READY</text>
+      <text x="381" y="73" fill="#888" font-family="monospace" font-size="8" text-anchor="middle">Andon WHITE</text>
+
+      <!-- S02→S03 -->
+      <line x1="436" y1="55" x2="484" y2="55" stroke="#00E87A" stroke-width="1.5" marker-end="url(#arrow-green)"/>
+      <text x="460" y="50" fill="#444" font-family="monospace" font-size="8">Part detected</text>
+
+      <!-- S03 -->
+      <rect x="484" y="30" width="100" height="50" fill="rgba(0,232,122,0.06)" stroke="rgba(0,232,122,0.5)" stroke-width="1.5" rx="3"/>
+      <text x="534" y="52" fill="#00E87A" font-family="monospace" font-size="10" text-anchor="middle" font-weight="bold">S03</text>
+      <text x="534" y="66" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">PART PRESENT</text>
+
+      <!-- S03→S04 -->
+      <line x1="584" y1="55" x2="632" y2="55" stroke="#00E87A" stroke-width="1.5" marker-end="url(#arrow-green)"/>
+      <text x="608" y="50" fill="#444" font-family="monospace" font-size="8">300ms stable</text>
+
+      <!-- S04 -->
+      <rect x="632" y="30" width="100" height="50" fill="rgba(0,232,122,0.06)" stroke="rgba(0,232,122,0.5)" stroke-width="1.5" rx="3"/>
+      <text x="682" y="52" fill="#00E87A" font-family="monospace" font-size="10" text-anchor="middle" font-weight="bold">S04</text>
+      <text x="682" y="66" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">BARCODE SCAN</text>
+
+      <!-- S04→S05 -->
+      <line x1="732" y1="55" x2="780" y2="55" stroke="#00E87A" stroke-width="1.5" marker-end="url(#arrow-green)"/>
+      <text x="756" y="50" fill="#444" font-family="monospace" font-size="8">Valid read</text>
+
+      <!-- S05 -->
+      <rect x="780" y="30" width="100" height="50" fill="rgba(0,232,122,0.06)" stroke="rgba(0,232,122,0.5)" stroke-width="1.5" rx="3"/>
+      <text x="830" y="52" fill="#00E87A" font-family="monospace" font-size="10" text-anchor="middle" font-weight="bold">S05</text>
+      <text x="830" y="66" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">OP AUTH</text>
+
+      <!-- S05→S06 (down) -->
+      <line x1="830" y1="80" x2="830" y2="148" stroke="#00E87A" stroke-width="1.5" marker-end="url(#arrow-green)"/>
+      <text x="838" y="118" fill="#444" font-family="monospace" font-size="8">Face OK</text>
+
+      <!-- Row 2: Inspection flow -->
+      <!-- S06 -->
+      <rect x="780" y="148" width="110" height="60" fill="rgba(0,132,232,0.1)" stroke="#0084E8" stroke-width="2" rx="3"/>
+      <text x="835" y="172" fill="#0084E8" font-family="monospace" font-size="11" text-anchor="middle" font-weight="bold">S06</text>
+      <text x="835" y="186" fill="#E8E8E8" font-family="monospace" font-size="10" text-anchor="middle">CLAMP ENGAGE</text>
+      <text x="835" y="198" fill="#888" font-family="monospace" font-size="8" text-anchor="middle">Nagara pressed</text>
+
+      <!-- S06→S07 -->
+      <line x1="780" y1="178" x2="732" y2="178" stroke="#0084E8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+      <text x="748" y="172" fill="#444" font-family="monospace" font-size="8">Clamp confirmed</text>
+
+      <!-- S07 - highlighted blue -->
+      <rect x="620" y="148" width="112" height="60" fill="rgba(0,132,232,0.15)" stroke="#0084E8" stroke-width="2" rx="3"/>
+      <text x="676" y="172" fill="#0084E8" font-family="monospace" font-size="11" text-anchor="middle" font-weight="bold">S07</text>
+      <text x="676" y="186" fill="#E8E8E8" font-family="monospace" font-size="10" text-anchor="middle">INSPECTION</text>
+      <text x="676" y="198" fill="#888" font-family="monospace" font-size="8" text-anchor="middle">30s CT window</text>
+
+      <!-- S07→S08 -->
+      <line x1="620" y1="178" x2="572" y2="178" stroke="#0084E8" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+      <text x="580" y="172" fill="#444" font-family="monospace" font-size="8">Result received</text>
+
+      <!-- S08 -->
+      <rect x="462" y="148" width="110" height="60" fill="rgba(0,132,232,0.08)" stroke="rgba(0,132,232,0.5)" stroke-width="1.5" rx="3"/>
+      <text x="517" y="172" fill="#0084E8" font-family="monospace" font-size="10" text-anchor="middle" font-weight="bold">S08</text>
+      <text x="517" y="186" fill="#888" font-family="monospace" font-size="10" text-anchor="middle">INSP COMPLETE</text>
+      <text x="517" y="198" fill="#888" font-family="monospace" font-size="8" text-anchor="middle">Branch OK/NG</text>
+
+      <!-- S08→S09 (OK path) -->
+      <line x1="462" y1="168" x2="360" y2="168" stroke="#00E87A" stroke-width="2" marker-end="url(#arrow-green)"/>
+      <text x="400" y="162" fill="#00E87A" font-family="monospace" font-size="8">OK</text>
+
+      <!-- S09 -->
+      <rect x="250" y="148" width="110" height="60" fill="rgba(0,232,122,0.12)" stroke="#00E87A" stroke-width="2" rx="3"/>
+      <text x="305" y="172" fill="#00E87A" font-family="monospace" font-size="11" text-anchor="middle" font-weight="bold">S09</text>
+      <text x="305" y="186" fill="#E8E8E8" font-family="monospace" font-size="10" text-anchor="middle">OK RELEASE</text>
+      <text x="305" y="198" fill="#888" font-family="monospace" font-size="8" text-anchor="middle">Andon GREEN</text>
+
+      <!-- S09→S02 -->
+      <line x1="305" y1="148" x2="381" y2="80" stroke="#00E87A" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arrow-green)"/>
+      <text x="320" y="108" fill="#00E87A" font-family="monospace" font-size="8">Part removed</text>
+
+      <!-- S08→S10 (NG path - goes down) -->
+      <line x1="517" y1="208" x2="517" y2="278" stroke="#E8001D" stroke-width="2" marker-end="url(#arrow-red)"/>
+      <text x="525" y="248" fill="#E8001D" font-family="monospace" font-size="8">NG</text>
+
+      <!-- Row 3: NG / Fault flow -->
+      <!-- S10 -->
+      <rect x="462" y="278" width="110" height="60" fill="rgba(232,0,29,0.12)" stroke="#E8001D" stroke-width="2" rx="3"/>
+      <text x="517" y="302" fill="#E8001D" font-family="monospace" font-size="11" text-anchor="middle" font-weight="bold">S10</text>
+      <text x="517" y="316" fill="#E8E8E8" font-family="monospace" font-size="10" text-anchor="middle">NG HOLD</text>
+      <text x="517" y="328" fill="#888" font-family="monospace" font-size="8" text-anchor="middle">Clamp LOCKED</text>
+
+      <!-- S10→S11 -->
+      <line x1="462" y1="308" x2="360" y2="308" stroke="#E8001D" stroke-width="1.5" marker-end="url(#arrow-red)"/>
+      <text x="400" y="302" fill="#444" font-family="monospace" font-size="8">Fingerprint OK</text>
+
+      <!-- S11 -->
+      <rect x="250" y="278" width="110" height="60" fill="rgba(232,0,29,0.08)" stroke="rgba(232,0,29,0.5)" stroke-width="1.5" rx="3"/>
+      <text x="305" y="302" fill="#E8001D" font-family="monospace" font-size="10" text-anchor="middle" font-weight="bold">S11</text>
+      <text x="305" y="316" fill="#888" font-family="monospace" font-size="10" text-anchor="middle">BIN CONFIRMED</text>
+      <text x="305" y="328" fill="#888" font-family="monospace" font-size="8" text-anchor="middle">Part binned</text>
+
+      <!-- S11→S02 -->
+      <line x1="305" y1="278" x2="305" y2="148" stroke="#888" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arrow-white)"/>
+      <!-- Arrow turns to S02 -->
+      <line x1="305" y1="148" x2="326" y2="60" stroke="#888" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#arrow-green)"/>
+
+      <!-- FAULT PATH: S12 -->
+      <rect x="700" y="278" width="110" height="60" fill="rgba(232,0,29,0.08)" stroke="rgba(232,0,29,0.4)" stroke-width="1.5" rx="3"/>
+      <text x="755" y="302" fill="#E8001D" font-family="monospace" font-size="10" text-anchor="middle" font-weight="bold">S12</text>
+      <text x="755" y="316" fill="#888" font-family="monospace" font-size="10" text-anchor="middle">FAULT ACTIVE</text>
+      <text x="755" y="328" fill="#888" font-family="monospace" font-size="8" text-anchor="middle">Andon AMBER</text>
+
+      <!-- S13 ESTOP -->
+      <rect x="700" y="380" width="110" height="60" fill="rgba(255,107,0,0.12)" stroke="#FF6B00" stroke-width="2" rx="3"/>
+      <text x="755" y="404" fill="#FF6B00" font-family="monospace" font-size="10" text-anchor="middle" font-weight="bold">S13</text>
+      <text x="755" y="418" fill="#E8E8E8" font-family="monospace" font-size="10" text-anchor="middle">E-STOP ACTIVE</text>
+      <text x="755" y="430" fill="#888" font-family="monospace" font-size="8" text-anchor="middle">STO all drives</text>
+
+      <!-- S14 RESET -->
+      <rect x="550" y="380" width="110" height="60" fill="rgba(255,255,255,0.04)" stroke="#444" stroke-width="1.5" rx="3"/>
+      <text x="605" y="404" fill="#888" font-family="monospace" font-size="10" text-anchor="middle" font-weight="bold">S14</text>
+      <text x="605" y="418" fill="#888" font-family="monospace" font-size="10" text-anchor="middle">RESET</text>
+      <text x="605" y="430" fill="#888" font-family="monospace" font-size="8" text-anchor="middle">Key switch</text>
+
+      <!-- Fault arrows -->
+      <!-- Any state → S12 (timeout/error) -->
+      <line x1="572" y1="178" x2="700" y2="298" stroke="rgba(232,0,29,0.5)" stroke-width="1" stroke-dasharray="3,2" marker-end="url(#arrow-red)"/>
+      <text x="600" y="240" fill="#444" font-family="monospace" font-size="8">timeout/error</text>
+
+      <line x1="755" y1="278" x2="755" y2="380" stroke="#FF6B00" stroke-width="1.5" stroke-dasharray="3,2" marker-end="url(#arrow-white)"/>
+      <text x="763" y="336" fill="#444" font-family="monospace" font-size="8">E-Stop</text>
+
+      <line x1="700" y1="410" x2="660" y2="410" stroke="#888" stroke-width="1.5" marker-end="url(#arrow-white)"/>
+      <line x1="605" y1="380" x2="605" y2="200" stroke="#888" stroke-width="1" stroke-dasharray="3,2"/>
+      <line x1="605" y1="200" x2="228" y2="55" stroke="#888" stroke-width="1" stroke-dasharray="3,2" marker-end="url(#arrow-white)"/>
+      <text x="635" y="406" fill="#444" font-family="monospace" font-size="8">Ack+Reset</text>
+
+      <!-- Legend -->
+      <rect x="30" y="400" width="180" height="120" fill="rgba(0,0,0,0.3)" stroke="rgba(255,255,255,0.06)" stroke-width="1" rx="2"/>
+      <text x="120" y="420" fill="#888" font-family="monospace" font-size="10" text-anchor="middle" letter-spacing="2">LEGEND</text>
+      <rect x="46" y="428" width="14" height="14" fill="rgba(0,232,122,0.12)" stroke="#00E87A" stroke-width="1.5"/>
+      <text x="70" y="440" fill="#888" font-family="monospace" font-size="10">Normal / OK flow</text>
+      <rect x="46" y="450" width="14" height="14" fill="rgba(0,132,232,0.12)" stroke="#0084E8" stroke-width="1.5"/>
+      <text x="70" y="462" fill="#888" font-family="monospace" font-size="10">Inspection motion</text>
+      <rect x="46" y="472" width="14" height="14" fill="rgba(232,0,29,0.1)" stroke="#E8001D" stroke-width="1.5"/>
+      <text x="70" y="484" fill="#888" font-family="monospace" font-size="10">NG / Fault path</text>
+      <rect x="46" y="494" width="14" height="14" fill="rgba(255,107,0,0.1)" stroke="#FF6B00" stroke-width="1.5"/>
+      <text x="70" y="506" fill="#888" font-family="monospace" font-size="10">Safety E-Stop</text>
+    </svg>
+  </div>
+
+  <!-- DIAGRAM 6: DATABASE SCHEMA -->
+  <div class="diagram-wrap reveal">
+    <div class="diagram-title">DIAGRAM 06 — DATABASE SCHEMA</div>
+    <div class="diagram-subtitle">SQL Server 2022 entity relationships — 8-year inspection record architecture</div>
+    <svg class="diag-svg" viewBox="0 0 960 480" xmlns="http://www.w3.org/2000/svg">
+
+      <!-- Products table -->
+      <rect x="20" y="20" width="180" height="160" fill="rgba(0,232,122,0.06)" stroke="#00E87A" stroke-width="1.5" rx="2"/>
+      <rect x="20" y="20" width="180" height="32" fill="rgba(0,232,122,0.15)" rx="2"/>
+      <text x="110" y="41" fill="#00E87A" font-family="monospace" font-size="12" text-anchor="middle" font-weight="bold">Products</text>
+      <line x1="20" y1="52" x2="200" y2="52" stroke="rgba(0,232,122,0.3)" stroke-width="1"/>
+      <text x="30" y="70" fill="#E8E8E8" font-family="monospace" font-size="10">🔑 ProductID</text>
+      <text x="30" y="88" fill="#888" font-family="monospace" font-size="10">   ProductCode</text>
+      <text x="30" y="106" fill="#888" font-family="monospace" font-size="10">   ProductName</text>
+      <text x="30" y="124" fill="#888" font-family="monospace" font-size="10">   IsActive</text>
+      <text x="148" y="70" fill="#444" font-family="monospace" font-size="9">TINYINT PK</text>
+      <text x="148" y="88" fill="#444" font-family="monospace" font-size="9">VARCHAR</text>
+      <text x="148" y="106" fill="#444" font-family="monospace" font-size="9">VARCHAR</text>
+      <text x="148" y="124" fill="#444" font-family="monospace" font-size="9">BIT</text>
+
+      <!-- Recipes table -->
+      <rect x="260" y="20" width="200" height="200" fill="rgba(0,232,122,0.04)" stroke="rgba(0,232,122,0.5)" stroke-width="1.5" rx="2"/>
+      <rect x="260" y="20" width="200" height="32" fill="rgba(0,232,122,0.1)" rx="2"/>
+      <text x="360" y="41" fill="#00E87A" font-family="monospace" font-size="12" text-anchor="middle" font-weight="bold">Recipes</text>
+      <line x1="260" y1="52" x2="460" y2="52" stroke="rgba(0,232,122,0.2)" stroke-width="1"/>
+      <text x="270" y="70" fill="#E8E8E8" font-family="monospace" font-size="10">🔑 RecipeID</text>
+      <text x="270" y="88" fill="#888" font-family="monospace" font-size="10">🔗 ProductID</text>
+      <text x="270" y="106" fill="#888" font-family="monospace" font-size="10">   RecipeVersion</text>
+      <text x="270" y="124" fill="#888" font-family="monospace" font-size="10">   CreatedBy</text>
+      <text x="270" y="142" fill="#888" font-family="monospace" font-size="10">   CreatedAt</text>
+      <text x="270" y="160" fill="#888" font-family="monospace" font-size="10">   IsActive</text>
+      <text x="400" y="70" fill="#444" font-family="monospace" font-size="9">INT PK</text>
+      <text x="400" y="88" fill="#E8C000" font-family="monospace" font-size="9">FK → Products</text>
+      <text x="400" y="106" fill="#444" font-family="monospace" font-size="9">VARCHAR</text>
+      <text x="400" y="124" fill="#444" font-family="monospace" font-size="9">VARCHAR</text>
+      <text x="400" y="142" fill="#444" font-family="monospace" font-size="9">DATETIME</text>
+      <text x="400" y="160" fill="#444" font-family="monospace" font-size="9">BIT</text>
+
+      <!-- GantryPositions table -->
+      <rect x="260" y="260" width="200" height="200" fill="rgba(0,132,232,0.04)" stroke="rgba(0,132,232,0.4)" stroke-width="1.5" rx="2"/>
+      <rect x="260" y="260" width="200" height="32" fill="rgba(0,132,232,0.1)" rx="2"/>
+      <text x="360" y="281" fill="#0084E8" font-family="monospace" font-size="12" text-anchor="middle" font-weight="bold">GantryPositions</text>
+      <line x1="260" y1="292" x2="460" y2="292" stroke="rgba(0,132,232,0.2)" stroke-width="1"/>
+      <text x="270" y="310" fill="#E8E8E8" font-family="monospace" font-size="10">🔑 PositionID</text>
+      <text x="270" y="328" fill="#888" font-family="monospace" font-size="10">🔗 RecipeID</text>
+      <text x="270" y="346" fill="#888" font-family="monospace" font-size="10">   CheckpointCode</text>
+      <text x="270" y="364" fill="#888" font-family="monospace" font-size="10">   X_mm / Y_mm / Z_mm</text>
+      <text x="270" y="382" fill="#888" font-family="monospace" font-size="10">   FeedRate_mmps</text>
+      <text x="270" y="400" fill="#888" font-family="monospace" font-size="10">   DwellTime_ms</text>
+      <text x="400" y="310" fill="#444" font-family="monospace" font-size="9">INT PK</text>
+      <text x="400" y="328" fill="#E8C000" font-family="monospace" font-size="9">FK → Recipes</text>
+      <text x="400" y="346" fill="#444" font-family="monospace" font-size="9">VARCHAR(5)</text>
+      <text x="400" y="364" fill="#444" font-family="monospace" font-size="9">FLOAT ×3</text>
+      <text x="400" y="382" fill="#444" font-family="monospace" font-size="9">FLOAT</text>
+      <text x="400" y="400" fill="#444" font-family="monospace" font-size="9">INT</text>
+
+      <!-- InspectionRecords table -->
+      <rect x="520" y="20" width="210" height="240" fill="rgba(232,0,29,0.06)" stroke="#E8001D" stroke-width="1.5" rx="2"/>
+      <rect x="520" y="20" width="210" height="32" fill="rgba(232,0,29,0.15)" rx="2"/>
+      <text x="625" y="41" fill="#E8001D" font-family="monospace" font-size="12" text-anchor="middle" font-weight="bold">InspectionRecords</text>
+      <line x1="520" y1="52" x2="730" y2="52" stroke="rgba(232,0,29,0.3)" stroke-width="1"/>
+      <text x="530" y="70" fill="#E8E8E8" font-family="monospace" font-size="10">🔑 RecordID</text>
+      <text x="530" y="88" fill="#888" font-family="monospace" font-size="10">   Timestamp</text>
+      <text x="530" y="106" fill="#888" font-family="monospace" font-size="10">🔗 ProductID</text>
+      <text x="530" y="124" fill="#888" font-family="monospace" font-size="10">   BarcodeID</text>
+      <text x="530" y="142" fill="#888" font-family="monospace" font-size="10">   OverallResult</text>
+      <text x="530" y="160" fill="#888" font-family="monospace" font-size="10">   OperatorID</text>
+      <text x="530" y="178" fill="#888" font-family="monospace" font-size="10">   ShiftID</text>
+      <text x="530" y="196" fill="#888" font-family="monospace" font-size="10">   ProcessingTimeMs</text>
+      <text x="660" y="70" fill="#444" font-family="monospace" font-size="9">BIGINT PK</text>
+      <text x="660" y="88" fill="#444" font-family="monospace" font-size="9">DATETIME2</text>
+      <text x="660" y="106" fill="#E8C000" font-family="monospace" font-size="9">FK</text>
+      <text x="660" y="124" fill="#444" font-family="monospace" font-size="9">VARCHAR</text>
+      <text x="660" y="142" fill="#444" font-family="monospace" font-size="9">BIT</text>
+      <text x="660" y="160" fill="#444" font-family="monospace" font-size="9">VARCHAR</text>
+      <text x="660" y="178" fill="#444" font-family="monospace" font-size="9">TINYINT</text>
+      <text x="660" y="196" fill="#444" font-family="monospace" font-size="9">INT</text>
+
+      <!-- InspectionDetails table -->
+      <rect x="520" y="300" width="210" height="170" fill="rgba(232,0,29,0.04)" stroke="rgba(232,0,29,0.4)" stroke-width="1.5" rx="2"/>
+      <rect x="520" y="300" width="210" height="32" fill="rgba(232,0,29,0.1)" rx="2"/>
+      <text x="625" y="321" fill="#E8001D" font-family="monospace" font-size="12" text-anchor="middle" font-weight="bold">InspectionDetails</text>
+      <line x1="520" y1="332" x2="730" y2="332" stroke="rgba(232,0,29,0.2)" stroke-width="1"/>
+      <text x="530" y="350" fill="#E8E8E8" font-family="monospace" font-size="10">🔑 DetailID</text>
+      <text x="530" y="368" fill="#888" font-family="monospace" font-size="10">🔗 RecordID</text>
+      <text x="530" y="386" fill="#888" font-family="monospace" font-size="10">   CheckpointCode</text>
+      <text x="530" y="404" fill="#888" font-family="monospace" font-size="10">   Result</text>
+      <text x="530" y="422" fill="#888" font-family="monospace" font-size="10">   ImagePath</text>
+      <text x="660" y="350" fill="#444" font-family="monospace" font-size="9">INT PK</text>
+      <text x="660" y="368" fill="#E8C000" font-family="monospace" font-size="9">FK → Records</text>
+      <text x="660" y="386" fill="#444" font-family="monospace" font-size="9">VARCHAR(5)</text>
+      <text x="660" y="404" fill="#444" font-family="monospace" font-size="9">BIT</text>
+      <text x="660" y="422" fill="#444" font-family="monospace" font-size="9">NVARCHAR</text>
+
+      <!-- CalibrationLog -->
+      <rect x="760" y="20" width="180" height="160" fill="rgba(232,192,0,0.04)" stroke="rgba(232,192,0,0.4)" stroke-width="1.5" rx="2"/>
+      <rect x="760" y="20" width="180" height="32" fill="rgba(232,192,0,0.1)" rx="2"/>
+      <text x="850" y="41" fill="#E8C000" font-family="monospace" font-size="12" text-anchor="middle" font-weight="bold">CalibrationLog</text>
+      <line x1="760" y1="52" x2="940" y2="52" stroke="rgba(232,192,0,0.2)" stroke-width="1"/>
+      <text x="770" y="70" fill="#E8E8E8" font-family="monospace" font-size="10">🔑 CalibID</text>
+      <text x="770" y="88" fill="#888" font-family="monospace" font-size="10">   CameraID</text>
+      <text x="770" y="106" fill="#888" font-family="monospace" font-size="10">   CalibTimestamp</text>
+      <text x="770" y="124" fill="#888" font-family="monospace" font-size="10">   CycleCountAt</text>
+      <text x="770" y="142" fill="#888" font-family="monospace" font-size="10">   PerformedBy</text>
+
+      <!-- OperatorLog -->
+      <rect x="760" y="220" width="180" height="160" fill="rgba(255,107,0,0.04)" stroke="rgba(255,107,0,0.3)" stroke-width="1.5" rx="2"/>
+      <rect x="760" y="220" width="180" height="32" fill="rgba(255,107,0,0.1)" rx="2"/>
+      <text x="850" y="241" fill="#FF6B00" font-family="monospace" font-size="12" text-anchor="middle" font-weight="bold">OperatorLog</text>
+      <line x1="760" y1="252" x2="940" y2="252" stroke="rgba(255,107,0,0.2)" stroke-width="1"/>
+      <text x="770" y="270" fill="#E8E8E8" font-family="monospace" font-size="10">🔑 LogID</text>
+      <text x="770" y="288" fill="#888" font-family="monospace" font-size="10">   OperatorName</text>
+      <text x="770" y="306" fill="#888" font-family="monospace" font-size="10">   ShiftID</text>
+      <text x="770" y="324" fill="#888" font-family="monospace" font-size="10">   LoginTimestamp</text>
+      <text x="770" y="342" fill="#888" font-family="monospace" font-size="10">   FaceConfidence</text>
+
+      <!-- FK Relationship arrows -->
+      <!-- Products → Recipes -->
+      <line x1="200" y1="80" x2="260" y2="88" stroke="#E8C000" stroke-width="1.5" marker-end="url(#arrow-yellow)"/>
+      <!-- Recipes → GantryPositions -->
+      <line x1="360" y1="220" x2="360" y2="260" stroke="#E8C000" stroke-width="1.5" marker-end="url(#arrow-yellow)"/>
+      <!-- Products → InspectionRecords -->
+      <line x1="200" y1="100" x2="520" y2="106" stroke="#E8C000" stroke-width="1" stroke-dasharray="3,2" marker-end="url(#arrow-yellow)"/>
+      <!-- InspectionRecords → InspectionDetails -->
+      <line x1="625" y1="260" x2="625" y2="300" stroke="#E8C000" stroke-width="1.5" marker-end="url(#arrow-yellow)"/>
+    </svg>
+    <div class="diagram-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#E8C000"></div> 🔑 Primary Key</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#E8C000; opacity:0.5"></div> 🔗 Foreign Key</div>
+      <div class="legend-item"><div class="legend-line" style="background:#E8C000"></div> FK Relationship</div>
+      <div class="legend-item"><div class="legend-line" style="background:var(--red)"></div> Core Inspection Tables</div>
+      <div class="legend-item"><div class="legend-line" style="background:var(--green)"></div> Recipe/Config Tables</div>
+    </div>
+  </div>
+
+  <!-- DIAGRAM 7: CAMERA LAYOUT -->
+  <div class="diagram-wrap reveal">
+    <div class="diagram-title">DIAGRAM 07 — HYBRID CAMERA LAYOUT</div>
+    <div class="diagram-subtitle">Top-down view of inspection station — 1 gantry + 3 fixed cameras with inspection zones</div>
+    <svg class="diag-svg" viewBox="0 0 960 500" xmlns="http://www.w3.org/2000/svg">
+
+      <!-- Station frame -->
+      <rect x="240" y="60" width="480" height="380" fill="rgba(255,255,255,0.01)" stroke="rgba(255,255,255,0.12)" stroke-width="2" rx="4"/>
+      <text x="480" y="52" fill="#888" font-family="monospace" font-size="11" text-anchor="middle" letter-spacing="2">INSPECTION STATION — TOP VIEW</text>
+
+      <!-- Gantry travel envelope -->
+      <rect x="270" y="90" width="420" height="300" fill="rgba(0,132,232,0.04)" stroke="rgba(0,132,232,0.2)" stroke-width="1" stroke-dasharray="5,3" rx="2"/>
+      <text x="480" y="108" fill="rgba(0,132,232,0.5)" font-family="monospace" font-size="10" text-anchor="middle" letter-spacing="1">GANTRY X/Y TRAVEL ENVELOPE</text>
+
+      <!-- Part fixture -->
+      <rect x="350" y="150" width="260" height="180" fill="rgba(232,192,0,0.06)" stroke="#E8C000" stroke-width="2" rx="4"/>
+      <text x="480" y="200" fill="#E8C000" font-family="monospace" font-size="14" text-anchor="middle" font-weight="bold">CHC PART</text>
+      <text x="480" y="218" fill="#888" font-family="monospace" font-size="11" text-anchor="middle">Fixture + Clamps</text>
+
+      <!-- Hotnut positions on part -->
+      <circle cx="390" cy="240" r="6" fill="none" stroke="#E8001D" stroke-width="1.5"/>
+      <circle cx="420" cy="240" r="6" fill="none" stroke="#E8001D" stroke-width="1.5"/>
+      <circle cx="450" cy="240" r="6" fill="none" stroke="#E8001D" stroke-width="1.5"/>
+      <circle cx="480" cy="240" r="6" fill="none" stroke="#E8001D" stroke-width="1.5"/>
+      <circle cx="510" cy="240" r="6" fill="none" stroke="#E8001D" stroke-width="1.5"/>
+      <circle cx="540" cy="240" r="6" fill="none" stroke="#E8001D" stroke-width="1.5"/>
+      <text x="480" y="265" fill="rgba(232,0,29,0.6)" font-family="monospace" font-size="9" text-anchor="middle">Hotnuts (11 positions)</text>
+
+      <!-- Oil cap -->
+      <rect x="455" y="160" width="50" height="50" fill="rgba(232,0,29,0.08)" stroke="rgba(232,0,29,0.4)" stroke-width="1" rx="25"/>
+      <text x="480" y="190" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">OIL CAP</text>
+
+      <!-- NRV -->
+      <rect x="355" y="275" width="50" height="40" fill="rgba(0,132,232,0.08)" stroke="rgba(0,132,232,0.4)" stroke-width="1" rx="2"/>
+      <text x="380" y="299" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">NRV</text>
+
+      <!-- PRV -->
+      <rect x="555" y="155" width="45" height="45" fill="rgba(0,132,232,0.08)" stroke="rgba(0,132,232,0.4)" stroke-width="1" rx="22"/>
+      <text x="577" y="182" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">PRV</text>
+
+      <!-- Gasket -->
+      <rect x="355" y="170" width="260" height="140" fill="none" stroke="rgba(0,232,122,0.2)" stroke-width="1" stroke-dasharray="3,2" rx="2"/>
+      <text x="360" y="168" fill="rgba(0,232,122,0.4)" font-family="monospace" font-size="8">Gasket perimeter</text>
+
+      <!-- GANTRY CAMERA (moving, shown at center) -->
+      <rect x="456" y="226" width="48" height="48" fill="rgba(0,132,232,0.2)" stroke="#0084E8" stroke-width="2" rx="4"/>
+      <text x="480" y="248" fill="#0084E8" font-family="monospace" font-size="9" text-anchor="middle" font-weight="bold">GANTRY</text>
+      <text x="480" y="260" fill="#0084E8" font-family="monospace" font-size="8" text-anchor="middle">CAM</text>
+      <!-- Gantry travel lines -->
+      <line x1="480" y1="226" x2="480" y2="120" stroke="rgba(0,132,232,0.3)" stroke-width="1" stroke-dasharray="2,2"/>
+      <line x1="456" y1="250" x2="270" y2="250" stroke="rgba(0,132,232,0.3)" stroke-width="1" stroke-dasharray="2,2"/>
+      <line x1="504" y1="250" x2="690" y2="250" stroke="rgba(0,132,232,0.3)" stroke-width="1" stroke-dasharray="2,2"/>
+      <!-- Arrows on gantry lines -->
+      <polygon points="480,122 475,134 485,134" fill="rgba(0,132,232,0.4)"/>
+      <polygon points="272,250 284,245 284,255" fill="rgba(0,132,232,0.4)"/>
+      <polygon points="688,250 676,245 676,255" fill="rgba(0,132,232,0.4)"/>
+
+      <!-- FIXED CAMERA 1 — NRV/PRV Side (LEFT) -->
+      <rect x="130" y="230" width="80" height="60" fill="rgba(232,0,29,0.1)" stroke="#E8001D" stroke-width="2" rx="3"/>
+      <text x="170" y="256" fill="#E8001D" font-family="monospace" font-size="10" text-anchor="middle" font-weight="bold">FIXED</text>
+      <text x="170" y="269" fill="#E8001D" font-family="monospace" font-size="10" text-anchor="middle" font-weight="bold">CAM 1</text>
+      <text x="170" y="282" fill="#888" font-family="monospace" font-size="8" text-anchor="middle">NRV/Flash</text>
+      <!-- Line to part -->
+      <line x1="210" y1="260" x2="350" y2="290" stroke="rgba(232,0,29,0.5)" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arrow-red)"/>
+      <!-- Zone highlight on part -->
+      <rect x="350" y="265" width="55" height="50" fill="rgba(232,0,29,0.06)" stroke="rgba(232,0,29,0.3)" stroke-width="1" rx="2"/>
+      <text x="377" y="310" fill="rgba(232,0,29,0.5)" font-family="monospace" font-size="7" text-anchor="middle">ZONE 1</text>
+
+      <!-- FIXED CAMERA 2 — Gasket (BOTTOM) -->
+      <rect x="400" y="430" width="160" height="55" fill="rgba(0,232,122,0.1)" stroke="#00E87A" stroke-width="2" rx="3"/>
+      <text x="480" y="454" fill="#00E87A" font-family="monospace" font-size="10" text-anchor="middle" font-weight="bold">FIXED CAM 2</text>
+      <text x="480" y="468" fill="#888" font-family="monospace" font-size="9" text-anchor="middle">Gasket / Sealing Ring</text>
+      <!-- Line to part -->
+      <line x1="480" y1="430" x2="480" y2="330" stroke="rgba(0,232,122,0.5)" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arrow-green)"/>
+      <!-- Zone highlight -->
+      <rect x="355" y="290" width="250" height="40" fill="rgba(0,232,122,0.05)" stroke="rgba(0,232,122,0.25)" stroke-width="1" rx="2"/>
+      <text x="480" y="315" fill="rgba(0,232,122,0.5)" font-family="monospace" font-size="7" text-anchor="middle">GASKET ZONE 2</text>
+
+      <!-- FIXED CAMERA 3 — PRV Cap angled (RIGHT) -->
+      <rect x="760" y="130" width="80" height="70" fill="rgba(232,192,0,0.1)" stroke="#E8C000" stroke-width="2" rx="3"/>
+      <text x="800" y="157" fill="#E8C000" font-family="monospace" font-size="10" text-anchor="middle" font-weight="bold">FIXED</text>
+      <text x="800" y="170" fill="#E8C000" font-family="monospace" font-size="10" text-anchor="middle" font-weight="bold">CAM 3</text>
+      <text x="800" y="183" fill="#888" font-family="monospace" font-size="8" text-anchor="middle">PRV/Heat Shield</text>
+      <text x="800" y="195" fill="#888" font-family="monospace" font-size="7" text-anchor="middle">30-45° angle</text>
+      <!-- Angled line to PRV zone -->
+      <line x1="760" y1="165" x2="603" y2="175" stroke="rgba(232,192,0,0.5)" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arrow-yellow)"/>
+      <!-- Zone highlight -->
+      <rect x="540" y="150" width="70" height="70" fill="rgba(232,192,0,0.05)" stroke="rgba(232,192,0,0.3)" stroke-width="1" rx="2"/>
+      <text x="575" y="220" fill="rgba(232,192,0,0.5)" font-family="monospace" font-size="7" text-anchor="middle">ZONE 3</text>
+
+      <!-- Timing note -->
+      <rect x="10" y="60" width="200" height="110" fill="rgba(0,0,0,0.3)" stroke="rgba(255,255,255,0.06)" stroke-width="1" rx="2"/>
+      <text x="110" y="78" fill="#888" font-family="monospace" font-size="10" text-anchor="middle" letter-spacing="2">TIMING</text>
+      <line x1="20" y1="84" x2="200" y2="84" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+      <text x="20" y="100" fill="#0084E8" font-family="monospace" font-size="9">Gantry cam</text>
+      <text x="20" y="114" fill="#888" font-family="monospace" font-size="9">Sequential traversal</text>
+      <text x="20" y="130" fill="#E8001D" font-family="monospace" font-size="9">Fixed cams 1/2/3</text>
+      <text x="20" y="144" fill="#888" font-family="monospace" font-size="9">Simultaneous on clamp</text>
+      <text x="20" y="160" fill="#00E87A" font-family="monospace" font-size="9">Parallel = fits 30s CT</text>
+
+      <!-- IP labels -->
+      <text x="170" y="300" fill="#888" font-family="monospace" font-size="8">192.168.1.21</text>
+      <text x="420" y="428" fill="#888" font-family="monospace" font-size="8">192.168.1.22</text>
+      <text x="762" y="212" fill="#888" font-family="monospace" font-size="8">192.168.1.23</text>
+      <text x="456" y="222" fill="#888" font-family="monospace" font-size="8">192.168.1.20</text>
+    </svg>
+    <div class="diagram-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div> Gantry Camera — moves X/Y/Z</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div> Fixed Camera 1 — NRV/PRV/Flash (left side)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> Fixed Camera 2 — Gasket/Sealing Ring (bottom)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div> Fixed Camera 3 — PRV Cap 30-45° (right side)</div>
+      <div class="legend-item"><div class="legend-line" style="background:#444; border-top:1px dashed #444; height:0"></div> Gantry travel path</div>
+    </div>
+  </div>
+
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-left">
+    <div style="margin-bottom:8px; color:var(--text);">MFSI-AIS-TP-001 &nbsp;|&nbsp; Rev 1.0 &nbsp;|&nbsp; February 2026</div>
+    <div>Prepared by Vivin TS — PLC + OT + IT Developer </div>
+    <div style="margin-top:8px; color:var(--text-dimmer); font-size:11px;">Any modification to this proposal requires, Kindly mail to vivints.17@gmail.com</div>
+  </div>
+  <div class="footer-right">Vivin T S</div>
+</footer>
+
+<script>
+  // PROGRESS BAR
+  window.addEventListener('scroll', () => {
+    const scrolled = (window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100;
+    document.getElementById('progressBar').style.width = scrolled + '%';
+  });
+
+  // SCROLL REVEAL
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.08 });
+
+  document.querySelectorAll('.reveal, .arch-layer, .service-box').forEach(el => {
+    revealObserver.observe(el);
+  });
+
+  // STAGGERED SERVICE BOXES
+  document.querySelectorAll('.service-box').forEach((box, i) => {
+    box.style.transitionDelay = (i * 0.08) + 's';
+  });
+
+  // STAGGERED ARCH LAYERS
+  document.querySelectorAll('.arch-layer').forEach((layer, i) => {
+    layer.style.transitionDelay = (i * 0.12) + 's';
+  });
+</script>
+
+</body>
+</html>
